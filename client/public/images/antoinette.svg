@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 506" width="900" height="506">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#402138"/>
+      <stop offset="100%" stop-color="#1a0d16"/>
+    </radialGradient>
+    <linearGradient id="robe" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c96b98"/>
+      <stop offset="100%" stop-color="#141414"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="506" fill="url(#bg)"/>
+  <!-- 右腕 (画面左 0-300) -->
+  <path d="M 380 175 L 150 185 L 150 220 L 380 230 Z" fill="url(#robe)" stroke="#f2c464" stroke-width="2"/>
+  <circle cx="135" cy="202" r="24" fill="#f7dfd0" stroke="#f2c464" stroke-width="2"/>
+  <text x="135" y="255" font-size="22" font-weight="bold" fill="#f2c464" text-anchor="middle" font-family="sans-serif">扇子</text>
+  <!-- 左腕 (画面右 600-900) -->
+  <path d="M 520 175 L 750 185 L 750 220 L 520 230 Z" fill="url(#robe)" stroke="#f2c464" stroke-width="2"/>
+  <circle cx="765" cy="202" r="24" fill="#f7dfd0" stroke="#f2c464" stroke-width="2"/>
+  <text x="765" y="255" font-size="22" font-weight="bold" fill="#f2c464" text-anchor="middle" font-family="sans-serif">宝石</text>
+  <!-- 胴体・頭部 (画面中央 300-600) -->
+  <rect x="385" y="160" width="130" height="230" rx="18" fill="url(#robe)" stroke="#f2c464" stroke-width="3"/>
+  <rect x="405" y="385" width="38" height="90" rx="8" fill="#1e1e1e" stroke="#f2c464" stroke-width="1.5"/>
+  <rect x="457" y="385" width="38" height="90" rx="8" fill="#1e1e1e" stroke="#f2c464" stroke-width="1.5"/>
+  <circle cx="450" cy="112" r="46" fill="#f7dfd0" stroke="#f2c464" stroke-width="3"/>
+  <path d="M 412 100 Q 450 52 488 100" fill="none" stroke="#f2c464" stroke-width="6"/>
+  <rect x="350" y="295" width="200" height="36" rx="8" fill="rgba(0,0,0,0.65)" stroke="#f2c464" stroke-width="1.5"/>
+  <text x="450" y="320" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle" font-family="sans-serif">アントワネット</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <defs>
+    <radialGradient id="ebg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#4a151b"/>
+      <stop offset="100%" stop-color="#1a080a"/>
+    </radialGradient>
+  </defs>
+  <rect width="300" height="300" fill="url(#ebg)"/>
+  <circle cx="150" cy="125" r="78" fill="rgba(0,0,0,0.4)" stroke="#ff5c5c" stroke-width="4"/>
+  <text x="150" y="148" font-size="76" text-anchor="middle">⚔️</text>
+  <rect x="30" y="228" width="240" height="40" rx="8" fill="rgba(0,0,0,0.65)" stroke="#ff5c5c" stroke-width="2"/>
+  <text x="150" y="255" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle" font-family="sans-serif">妖刀村正</text>
+</svg>
