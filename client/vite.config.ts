@@ -18,6 +18,10 @@ export default defineConfig({
         ws: true,           // WebSocket も転送
         changeOrigin: true,
       },
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
 })

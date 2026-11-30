@@ -64,6 +64,7 @@ export interface Player {
   id: string;        // socket.id
   token: string;     // 再接続用セッション識別子
   name: string;
+  avatarUrl?: string;
   hand: PartCard[];
   hallOfFame: Chimera[];
   ready: boolean;
@@ -90,11 +91,13 @@ export interface Room {
   stealableParts: PartCard[];
   interceptDeadline: number | null;
   winTargetCount: number;
+  rematchVoterIds: string[];
 }
 
 export interface PublicPlayer {
   id: string;
   name: string;
+  avatarUrl?: string;
   handCount: number;
   hallOfFame: Chimera[];
   ready: boolean;
@@ -120,16 +123,35 @@ export interface PublicGameState {
   stealableParts: PartCard[];
   interceptDeadline: number | null;
   winTargetCount: number;
+  rematchVoterIds: string[];
   myHand: PartCard[];
 }
 
+export interface BattleBreakdown {
+  grailName: string;
+  grailRuleType: GrailRuleType;
+  grailDescription: string;
+  attackerBase: { might: number; wisdom: number };
+  defenderBase: { might: number; wisdom: number } | null;
+  attackerFinal: { might: number; wisdom: number };
+  defenderFinal: { might: number; wisdom: number } | null;
+  attackerScore: number | null;
+  defenderScore: number | null;
+  effectsNegatedByGrail: boolean;
+  attackerEffectsNegated: boolean;
+  defenderEffectsNegated: boolean;
+}
+
 export interface BattleResultData {
+  id?: string;
+  timestamp?: number;
   attackerName: string;
   defenderName: string;
   attackerChimera: Chimera;
   defenderChimera: Chimera | null;
   winner: 'attacker' | 'defender' | 'draw' | 'walkover';
   log: string[];
+  breakdown?: BattleBreakdown;
 }
 
 export interface ServerToClientEvents {
@@ -141,11 +163,12 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-  join_room: (data: { roomId: string; playerName: string; playerToken: string }) => void;
+  join_room: (data: { roomId: string; playerName: string; playerToken: string; avatarUrl?: string }) => void;
   ready: () => void;
   unready: () => void;
   leave_room: () => void;
   restart_game: () => void;
+  cancel_restart_game: () => void;
   exchange_hand: (data: { keepCardId: string | null }) => void;
   summon: (data: {
     targetId: string;

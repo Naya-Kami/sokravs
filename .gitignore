@@ -9,4 +9,5 @@ pnpm-debug.log*
 *.local
 .env
 .env.*
+!.env.example
 .DS_Store

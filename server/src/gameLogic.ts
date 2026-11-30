@@ -143,29 +143,36 @@ export function resolveBattle(
 
   let aScore = 0;
   let dScore = 0;
+  let aDisplayScore = 0;
+  let dDisplayScore = 0;
   let ruleDesc = '';
 
   switch (grail.ruleType) {
     case 'highest_might':
     case 'no_effect_might':
       aScore = aM; dScore = dM;
+      aDisplayScore = aM; dDisplayScore = dM;
       ruleDesc = `武力勝負: ${attackerName}[${aM}] vs ${defenderName}[${dM}]`;
       break;
     case 'highest_wisdom':
     case 'no_effect_wisdom':
       aScore = aW; dScore = dW;
+      aDisplayScore = aW; dDisplayScore = dW;
       ruleDesc = `知力勝負: ${attackerName}[${aW}] vs ${defenderName}[${dW}]`;
       break;
     case 'highest_total':
       aScore = aM + aW; dScore = dM + dW;
+      aDisplayScore = aScore; dDisplayScore = dScore;
       ruleDesc = `合計値勝負: ${attackerName}[${aScore}] vs ${defenderName}[${dScore}]`;
       break;
     case 'lowest_might':
       aScore = -aM; dScore = -dM;
+      aDisplayScore = aM; dDisplayScore = dM;
       ruleDesc = `反転武力勝負(低い方が勝ち): ${attackerName}[${aM}] vs ${defenderName}[${dM}]`;
       break;
     case 'lowest_wisdom':
       aScore = -aW; dScore = -dW;
+      aDisplayScore = aW; dDisplayScore = dW;
       ruleDesc = `反転知力勝負(低い方が勝ち): ${attackerName}[${aW}] vs ${defenderName}[${dW}]`;
       break;
   }
@@ -200,12 +207,29 @@ export function resolveBattle(
     winner = 'draw';
   }
 
+  const now = Date.now();
   return {
+    id: `battle-${now}-${Math.random().toString(36).slice(2, 7)}`,
+    timestamp: now,
     attackerName,
     defenderName,
     attackerChimera,
     defenderChimera,
     winner,
     log,
+    breakdown: {
+      grailName: grail.name,
+      grailRuleType: grail.ruleType,
+      grailDescription: grail.description,
+      attackerBase: aBase,
+      defenderBase: dBase,
+      attackerFinal: { might: aM, wisdom: aW },
+      defenderFinal: { might: dM, wisdom: dW },
+      attackerScore: aDisplayScore,
+      defenderScore: dDisplayScore,
+      effectsNegatedByGrail: isNoEffectGrail,
+      attackerEffectsNegated: !aEffectsActive,
+      defenderEffectsNegated: !dEffectsActive,
+    },
   };
 }
