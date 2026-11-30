@@ -23,6 +23,10 @@ const ruleMetricLabel: Record<GrailRuleType, string> = {
   lowest_wisdom: '知力（低い方が勝ち）',
   no_effect_might: '効果無効・武力（高い方が勝ち）',
   no_effect_wisdom: '効果無効・知力（高い方が勝ち）',
+  name_length: 'キメラ名の文字数（長い方が勝ち）',
+  underdog: '下剋上・殿堂0体+500合計',
+  chaos_swap_arms: '混沌・両腕入れ替え合計',
+  lucky_seven: '強運77・合計下2桁の近さ',
 };
 
 const BattleHistoryModal: React.FC<BattleHistoryModalProps> = ({ open, history, onClose }) => {
@@ -158,11 +162,18 @@ const BattleHistoryModal: React.FC<BattleHistoryModalProps> = ({ open, history, 
                           <span className="text-yellow-200 font-bold">
                             判定軸: {ruleMetricLabel[bd.grailRuleType]}
                           </span>
-                          <span className="font-black text-white">
-                            {item.attackerName} <span className="text-yellow-300">[{bd.attackerScore}]</span>
-                            {' vs '}
-                            {item.defenderName} <span className="text-sky-300">[{bd.defenderScore}]</span>
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {bd.nearMissDiff != null && (
+                              <span className="text-[10px] font-black bg-orange-900/80 text-orange-200 border border-orange-500/60 px-2 py-0.5 rounded-full">
+                                🔥 わずか {bd.nearMissDiff} 差の激戦！
+                              </span>
+                            )}
+                            <span className="font-black text-white">
+                              {item.attackerName} <span className="text-yellow-300">[{bd.attackerScore}]</span>
+                              {' vs '}
+                              {item.defenderName} <span className="text-sky-300">[{bd.defenderScore}]</span>
+                            </span>
+                          </div>
                         </div>
                       )}
 

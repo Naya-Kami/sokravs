@@ -1,15 +1,24 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ServerToClientEvents, ClientToServerEvents } from '../types';
+import { LocalDemoSocket } from './localGameEngine';
 
-// 接続先は「このページを開いたのと同じホスト」にする
-// → PCで開けば localhost:3000、iPadで開けば 192.168.3.136:3000 に接続
-// → Vite の proxy 設定で /socket.io を :3001 に転送してくれる
-const SERVER_URL = window.location.origin;
+const configuredServerUrl = (import.meta.env.VITE_SERVER_URL as string | undefined)?.trim();
 
-export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER_URL, {
-  autoConnect: false,
-  path: '/socket.io',
-});
+// GitHub Pages などの静的ホスティング（サーバーなし）では自動的にローカルテストプレイエンジンを使用
+export const isLocalDemoMode =
+  import.meta.env.VITE_STATIC_DEMO === 'true' ||
+  (!configuredServerUrl &&
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.github.io'));
+
+const SERVER_URL = configuredServerUrl || window.location.origin;
+
+export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = isLocalDemoMode
+  ? (new LocalDemoSocket() as unknown as Socket<ServerToClientEvents, ClientToServerEvents>)
+  : io(SERVER_URL, {
+      autoConnect: false,
+      path: '/socket.io',
+    });
 
 export function connectSocket() {
   if (!socket.connected) socket.connect();

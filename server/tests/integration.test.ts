@@ -568,3 +568,163 @@ test('POST /api/token validates code, env credentials, and exchanges token with 
     await new Promise<void>(resolve => mockDiscord.close(() => resolve()));
   }
 });
+
+test('Public lobby, CPU bot, custom card, bluff masking, grail tribute, and simultaneous mode', async () => {
+  const srv = await startTestServer({
+    shuffleFn: arr => [...arr],
+    botActionDelayMs: 40,
+    interceptTimeoutMs: 120,
+    timerGraceMs: 0,
+  });
+
+  const p1 = new TestPlayer(srv.url);
+  const spec = new TestPlayer(srv.url);
+  const sim1 = new TestPlayer(srv.url);
+  const sim2 = new TestPlayer(srv.url);
+
+  try {
+    await Promise.all([p1.waitConnected(), spec.waitConnected(), sim1.waitConnected(), sim2.waitConnected()]);
+
+    // 1. Public chaos room + bot + custom card + spectator
+    p1.socket.emit('join_room', {
+      roomId: 'room-chaos-bot',
+      playerName: 'ホスト',
+      playerToken: 'tok-host',
+      mode: 'chaos',
+      isPublic: true,
+      roomName: '公開カオス部屋',
+    });
+    await p1.waitForState(s => s.players.length === 1);
+
+    const roomsRes = await fetch(`${srv.url}/api/rooms`);
+    const roomsJson = (await roomsRes.json()) as { rooms: Array<{ roomId: string; roomName: string }> };
+    assert.ok(roomsJson.rooms.some(r => r.roomId === 'room-chaos-bot' && r.roomName === '公開カオス部屋'));
+
+    p1.socket.emit('add_custom_card', {
+      type: 'body',
+      originName: '部長',
+      partName: '・部・',
+      might: 500,
+      wisdom: 500,
+      description: '徹夜で会議を乗り切り、',
+    });
+    await p1.waitForState(s => s.customCardsCount === 1);
+
+    p1.socket.emit('add_bot', { personality: 'brawn' });
+    await p1.waitForState(s => s.players.length === 2 && s.players[1].isBot === true);
+
+    spec.socket.emit('join_room', {
+      roomId: 'room-chaos-bot',
+      playerName: '観客A',
+      playerToken: 'tok-spec',
+      spectate: true,
+    });
+    const specJoined = await spec.waitForState(s => s.isSpectator === true);
+    assert.equal(specJoined.myHand.length, 0);
+
+    p1.socket.emit('ready');
+    const started = await p1.waitForState(s => s.phase === 'player_action');
+
+    // Tribute grail once
+    const oldGrailId = started.currentGrail?.id;
+    const sacrificeId = started.myHand[0].id;
+    p1.socket.emit('tribute_grail', { discardCardId: sacrificeId });
+    const afterTribute = await p1.waitForState(s => s.currentGrail?.id !== oldGrailId);
+    assert.equal(afterTribute.players[0].tributeUsed, true);
+
+    // Bluff summon targeting Bot
+    const botId = afterTribute.players[1].id;
+    const summonParts = pickSummonParts(afterTribute.myHand);
+    assert.ok(summonParts);
+    p1.socket.emit('summon', {
+      targetId: botId,
+      ...summonParts,
+      isBluff: true,
+      shout: 'くらえ！',
+    });
+
+    // Spectator sees masked bluff during intercept_wait
+    const specWait = await spec.waitForState(s => s.phase === 'intercept_wait');
+    assert.equal(specWait.pendingChimera?.body.partName, '・？？？・');
+    spec.socket.emit('place_bet', { pick: 'attacker' });
+
+    // Bot auto-intercepts and battle_result reveals full chimera
+    const battleRes = await p1.waitForBattleResult(() => true);
+    assert.equal(battleRes.attackerChimera.isBluff, false);
+    assert.notEqual(battleRes.attackerChimera.body.partName, '・？？？・');
+
+    // 2. Simultaneous mode round test
+    sim1.socket.emit('join_room', {
+      roomId: 'room-sim',
+      playerName: 'S1',
+      playerToken: 'tok-sim1',
+      mode: 'simultaneous',
+    });
+    sim2.socket.emit('join_room', {
+      roomId: 'room-sim',
+      playerName: 'S2',
+      playerToken: 'tok-sim2',
+      mode: 'simultaneous',
+    });
+    await sim1.waitForState(s => s.players.length === 2);
+    sim1.socket.emit('ready');
+    sim2.socket.emit('ready');
+
+    const [s1Pick, s2Pick] = await Promise.all([
+      sim1.waitForState(s => s.phase === 'simultaneous_pick'),
+      sim2.waitForState(s => s.phase === 'simultaneous_pick'),
+    ]);
+    const s1Parts = pickSummonParts(s1Pick.myHand);
+    const s2Parts = pickSummonParts(s2Pick.myHand);
+    assert.ok(s1Parts && s2Parts);
+
+    sim1.socket.emit('submit_simultaneous', s1Parts);
+    sim2.socket.emit('submit_simultaneous', s2Parts);
+
+    const simNextRound = await sim1.waitForState(s => (s.turnNumber ?? 1) >= 2 || s.phase === 'game_over');
+    const totalHoF = simNextRound.players.reduce((sum, p) => sum + p.hallOfFame.length, 0);
+    assert.equal(totalHoF, 1);
+  } finally {
+    p1.close();
+    spec.close();
+    sim1.close();
+    sim2.close();
+    await srv.close();
+  }
+});
+
+test('Timeout insurance saves lagging defender once instead of walkover forfeit', async () => {
+  const srv = await startTestServer({
+    shuffleFn: arr => [...arr],
+    interceptTimeoutMs: 120,
+    timerGraceMs: 0,
+  });
+  const p1 = new TestPlayer(srv.url);
+  const p2 = new TestPlayer(srv.url);
+
+  try {
+    await Promise.all([p1.waitConnected(), p2.waitConnected()]);
+    p1.socket.emit('join_room', { roomId: 'room-ins', playerName: 'Att', playerToken: 'ins-1' });
+    p2.socket.emit('join_room', { roomId: 'room-ins', playerName: 'Def', playerToken: 'ins-2' });
+    await p1.waitForState(s => s.players.length === 2);
+    p1.socket.emit('ready');
+    p2.socket.emit('ready');
+    await p1.waitForState(s => s.phase === 'player_action');
+
+    p1.socket.emit('summon', {
+      targetId: p2.playerId,
+      rightId: 'nobunaga_right',
+      bodyId: 'nobunaga_body',
+      leftId: 'nobunaga_left',
+    });
+
+    // Wait for intercept timeout -> insurance auto-intercepts instead of walkover!
+    const res = await p1.waitForBattleResult(() => true);
+    assert.notEqual(res.winner, 'walkover');
+    assert.ok(res.defenderChimera !== null);
+  } finally {
+    p1.close();
+    p2.close();
+    await srv.close();
+  }
+});

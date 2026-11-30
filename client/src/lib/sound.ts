@@ -138,13 +138,30 @@ class SoundManager {
     this.playTone(659.25, 0.18, 'sine', 0.09, 0.09);
   }
 
-  playSummon() {
+  playSummon(totalStats = 2500) {
     this.ensureBgmRunning();
-    // 力強い召喚和音
-    this.playTone(196, 0.28, 'sawtooth', 0.08, 0, 293.66);
-    this.playTone(293.66, 0.32, 'triangle', 0.12, 0.05);
-    this.playTone(440, 0.35, 'triangle', 0.11, 0.11);
-    this.playTone(587.33, 0.42, 'sine', 0.12, 0.16);
+    if (totalStats >= 3600) {
+      // 超強豪キメラ：地響き＋雷鳴ファンファーレ
+      this.playTone(98, 0.45, 'sawtooth', 0.11, 0, 146.83);
+      this.playTone(196, 0.42, 'sawtooth', 0.09, 0.04, 293.66);
+      this.playTone(392, 0.38, 'triangle', 0.12, 0.1);
+      this.playTone(587.33, 0.45, 'sine', 0.12, 0.16);
+      this.playTone(783.99, 0.52, 'triangle', 0.12, 0.22);
+    } else {
+      // 標準召喚和音
+      this.playTone(196, 0.28, 'sawtooth', 0.08, 0, 293.66);
+      this.playTone(293.66, 0.32, 'triangle', 0.12, 0.05);
+      this.playTone(440, 0.35, 'triangle', 0.11, 0.11);
+      this.playTone(587.33, 0.42, 'sine', 0.12, 0.16);
+    }
+  }
+
+  playUrgentTick() {
+    this.playTone(987.77, 0.05, 'sine', 0.05, 0);
+  }
+
+  playReaction() {
+    this.playTone(880, 0.06, 'sine', 0.06, 0, 1174.66);
   }
 
   playIntercept() {

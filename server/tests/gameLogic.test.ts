@@ -121,3 +121,55 @@ test('resolveBattle lowest_might favors smaller might', () => {
   const result = resolveBattle(socrates, musashi, getGrail('lowest_might'), 'ソクラテス', '武蔵');
   assert.equal(result.winner, 'attacker');
 });
+
+test('buildChimera applies true-form synergy, historical combo, aging, ultimateName, and badges', () => {
+  const socratesAged = { ...getCard('socrates_right'), agedTurns: 3 };
+  const chimera = buildChimera(
+    socratesAged,
+    getCard('socrates_body'),
+    getCard('socrates_left'),
+    null,
+    { applySynergies: true, applyAging: true, shout: '無知の知だ！' }
+  );
+
+  // Base Socrates: M=500, W=2600 + body+300 = W2900
+  // True-form: +400/+400, Aged(1 card >=3): +100/+100 => M=1000, W=3400
+  assert.equal(chimera.stats.might, 1000);
+  assert.equal(chimera.stats.wisdom, 3400);
+  assert.ok(chimera.synergies?.some(s => s.includes('完全復活')));
+  assert.ok(chimera.badges?.includes('👑 完全体'));
+  assert.ok(chimera.badges?.includes('✨ 秘蔵熟成'));
+  assert.ok(chimera.ultimateName && chimera.ultimateName.length > 0);
+  assert.equal(chimera.shout, '無知の知だ！');
+});
+
+test('resolveBattle handles chaos grails (name_length, underdog, lucky_seven, chaos_swap_arms) and nemesis', () => {
+  const longNameChimera = buildChimera(
+    getCard('nightingale_right'),
+    getCard('antoinette_body'),
+    getCard('einstein_left')
+  );
+  const shortNameChimera = buildChimera(
+    getCard('himiko_right'),
+    getCard('himiko_body'),
+    getCard('himiko_left')
+  );
+
+  const nameLenGrail: GrailCard = { id: 'cg1', name: '字数の聖杯', ruleType: 'name_length', description: '' };
+  const nameRes = resolveBattle(longNameChimera, shortNameChimera, nameLenGrail, 'Long', 'Short');
+  assert.equal(nameRes.winner, 'attacker');
+
+  const underdogGrail: GrailCard = { id: 'cg2', name: '下剋上の聖杯', ruleType: 'underdog', description: '' };
+  const underdogRes = resolveBattle(shortNameChimera, longNameChimera, underdogGrail, 'ZeroHoF', 'HasHoF', {
+    attackerHallCount: 0,
+    defenderHallCount: 1,
+  });
+  assert.equal(underdogRes.winner, 'attacker');
+
+  // Nemesis: Cleopatra reduces Caesar's wisdom by 250
+  const cleo = buildChimera(getCard('cleopatra_right'), getCard('cleopatra_body'), getCard('cleopatra_left'));
+  const caesar = buildChimera(getCard('caesar_right'), getCard('caesar_body'), getCard('caesar_left'));
+  const nemesisRes = resolveBattle(cleo, caesar, getGrail('highest_wisdom'), 'Cleo', 'Caesar', { enableNemesis: true });
+  assert.equal(nemesisRes.winner, 'attacker');
+  assert.ok(nemesisRes.breakdown?.nemesisLogs && nemesisRes.breakdown.nemesisLogs.length > 0);
+});
