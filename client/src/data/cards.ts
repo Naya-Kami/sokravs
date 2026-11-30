@@ -123,3 +123,12 @@ export const GRAIL_CARDS: GrailCard[] = [
   { id: 'g7', name: '静寂なる知の聖杯', ruleType: 'no_effect_wisdom', description: '特殊効果すべて無効・知力が高い方が勝ち' },
   { id: 'g8', name: '決戦の聖杯', ruleType: 'highest_total', description: '武力＋知力の合計が高い方が勝ち' },
 ];
+
+export const CHAOS_GRAIL_CARDS: GrailCard[] = [
+  { id: 'cg1', name: '字数の聖杯', ruleType: 'name_length', description: 'キメラの名前（文字数）が長い方が勝ち！' },
+  { id: 'cg2', name: '下剋上の聖杯', ruleType: 'underdog', description: '殿堂入り0体なら全ステ+500で合計値勝負！' },
+  { id: 'cg3', name: '混沌の聖杯', ruleType: 'chaos_swap_arms', description: '戦闘時に双方の右腕と左腕が入れ替わり合計勝負！' },
+  { id: 'cg4', name: '強運の聖杯', ruleType: 'lucky_seven', description: '合計値の下2桁が「77」に近い方が勝ち！' },
+];
+
+export const ALL_GRAIL_CARDS: GrailCard[] = [...GRAIL_CARDS, ...CHAOS_GRAIL_CARDS];

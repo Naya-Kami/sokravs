@@ -2,7 +2,8 @@
 
 『ソクラテスラ 〜キメラティック偉人バトル〜』風のルールを再現した、Webブラウザ／Discord Activity 対応のリアルタイムオンライン対戦カードゲームです。
 
-詳細は [handoff.md](./handoff.md) を参照してください。
+* **テストプレイ（GitHub Pages・サーバー不要）**: https://naya-kami.github.io/sokravs/
+* 詳細は [handoff.md](./handoff.md) を参照してください。
 
 ---
 
@@ -10,10 +11,11 @@
 
 ```text
 sokravs/
-├── .github/workflows/ci.yml   # CI (typecheck / lint / test / build)
-├── handoff.md                 # 引き継ぎ書・設計仕様・実装済みルール詳細
-├── client/                    # フロントエンド (React 19 + TypeScript + Vite 8 + Tailwind CSS 4)
-└── server/                    # バックエンド (Node.js + Express 5 + Socket.io 4 + TypeScript)
+├── .github/workflows/ci.yml    # CI (typecheck / lint / test / build)
+├── .github/workflows/pages.yml # GitHub Pages 自動デプロイ（ブラウザ内テストプレイ版）
+├── handoff.md                  # 引き継ぎ書・設計仕様・実装済みルール詳細
+├── client/                     # フロントエンド (React 19 + TypeScript + Vite 8 + Tailwind CSS 4)
+└── server/                     # バックエンド (Node.js + Express 5 + Socket.io 4 + TypeScript)
 ```
 
 ---
@@ -82,6 +84,10 @@ npm --prefix client run build
   - 連戦中も上書きされないバトル結果履歴と聖杯ルール別計算内訳モーダル（[BattleHistoryModal.tsx](./client/src/components/BattleHistoryModal.tsx)）を追加
 - [x] **サーバー統合テスト追加（2〜4人対戦・再接続・再戦投票・Discord `/api/token`）**
   - [integration.test.ts](./server/tests/integration.test.ts) に 2人戦完走・4人勝ち抜き連戦・途中再接続・再戦投票＆切断除外・`/api/token` の自動テストを追加
+- [x] **ネット対戦強化・ラグ対策・オリジナル新要素（神ゲー化アップデート）**
+  - **ラグ・放置・過疎対策**: サーバー時刻同期オフセット・ネット遅延グレース（+2秒）・思考時間貯金（フィッシャー加算）・Ping可視化・九死に一生自動防衛保険・迎え撃ち/次ターン事前予約・切断時AI代打・公開ロビー一覧・観戦モード・性格付きCPU追加（[botAi.ts](./server/src/botAi.ts)）
+  - **オリジナルルール＆モード**: `カオスDX`（歴史コンボ・完全体+400・因縁ボーナス・変則聖杯4種・手札熟成・聖杯変異＆黒船イベント）・`同時スピード`（待ちゼロ一斉オープン）・覆面ブラフ召喚・聖杯書き換え（貢ぎ物）・現地調達・勝敗予想ベット・スタンプリアクション・カスタム自作パーツ追加
+  - **ソロ・SNS映え・演出・運用**: 日替わりソロ歴史ボス討伐（[SoloBossModal.tsx](./client/src/components/SoloBossModal.tsx)）・キメラ図鑑/戦績/称号（[EncyclopediaModal.tsx](./client/src/components/EncyclopediaModal.tsx)）・部位別カラー・奥義/うそ年表・PNGカード出力（[cardExporter.ts](./client/src/lib/cardExporter.ts)）・口上読み上げTTS（[tts.ts](./client/src/lib/tts.ts)）・軽量モード・`ALLOWED_ORIGINS` CORS制限・ルーム数上限・放置ルーム自動掃除
 
 ### 今後のタスク（優先度順）
 
@@ -91,10 +97,9 @@ npm --prefix client run build
 - [ ] **2. Discord Activities の Portal 登録・本番デプロイ・実機テスト（高）**
   - Discord Developer Portal でのアプリ／Activity 登録および URL Mapping 設定、`.env` への `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` / `VITE_DISCORD_CLIENT_ID` 設定
   - 本番デプロイ先（Render / Railway / Fly.io / VPS 等）選定と `cloudflared` 等でのボイスチャンネル実機テスト
-- [ ] **3. 保守性向上・セキュリティ・アセット軽量化（中）**
-  - `server/src/types.ts`・`gameLogic.ts`・`data.ts` と `client/src/` 側の二重管理を `shared/` へ統合（または同期チェックテスト追加、`client/src/data/cards.ts` の未参照整理）
+- [ ] **3. 保守性向上・アセット軽量化（中）**
+  - `server/src/types.ts`・`gameLogic.ts`・`data.ts` と `client/src/` 側の二重管理を `shared/` へ統合（または同期チェックテスト追加）
   - 画像アセット軽量化：`client/public/images/` の既存 AI 生成 JPEG 8 枚（計約 5.4MB）を WebP 変換やリサイズで圧縮し、スマホ／Discord iframe での読み込みを高速化
-  - 本番環境向けの CORS オリジン制限、ルーム数上限、長時間放置ルームの自動クリーンアップ追加
-  - Vite テンプレート由来の未使用ファイル（`client/src/assets/*`, `client/public/icons.svg`, `client/src/App.css`）および未使用パッケージ（`zustand` 等）の整理または活用
+  - Vite テンプレート由来の未使用ファイル（`client/src/assets/*`, `client/public/icons.svg`, `client/src/App.css`）および未使用パッケージ（`zustand` 等）の整理
 - [ ] **4. 残りイラストの差し替え（任意）**
   - ジャンヌ・ダルク／マリー・アントワネット／卑弥呼の 3 体は油絵イラストへ差し替え済（計 11/20 体完了）。画像生成クォータ回復後、残り 9 体の偉人（ダ・ヴィンチ、チンギス・ハン、モーツァルト、豊臣秀吉、ガリレオ、徳川家康、ナイチンゲール、安倍晴明、ペリー）＋装備 8 種を差し替え
