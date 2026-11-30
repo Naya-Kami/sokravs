@@ -225,17 +225,28 @@ test('2-player full game flow: avatar sanitization, draw_on_defeat breakdown, ex
         const parts = pickSummonParts(curState.myHand);
         if (parts) {
           p1.socket.emit('summon', { targetId: p2.playerId, ...parts });
-          await p2.waitForState(s => s.phase === 'intercept_wait' && s.pendingDefenderId === p2.playerId);
+          await Promise.all([
+            p1.waitForState(s => s.phase === 'intercept_wait' && s.pendingDefenderId === p2.playerId),
+            p2.waitForState(s => s.phase === 'intercept_wait' && s.pendingDefenderId === p2.playerId),
+          ]);
           p2.socket.emit('forfeit_intercept');
-          await p1.waitForState(s => s.phase === 'player_action' || s.phase === 'game_over');
+          await p1.waitForState(
+            s => s.phase === 'game_over' || (s.phase === 'player_action' && s.turnPlayerId === p2.playerId)
+          );
         } else {
           p1.socket.emit('exchange_hand', { keepCardId: curState.myHand[0]?.id ?? null });
-          await p2.waitForState(s => s.turnPlayerId === p2.playerId || s.phase === 'game_over');
+          await Promise.all([
+            p1.waitForState(s => s.turnPlayerId === p2.playerId || s.phase === 'game_over'),
+            p2.waitForState(s => s.turnPlayerId === p2.playerId || s.phase === 'game_over'),
+          ]);
         }
       } else {
         const p2s = await p2.waitForState(s => s.turnPlayerId === p2.playerId && s.phase === 'player_action');
         p2.socket.emit('exchange_hand', { keepCardId: p2s.myHand[0]?.id ?? null });
-        await p1.waitForState(s => s.turnPlayerId === p1.playerId || s.phase === 'game_over');
+        await Promise.all([
+          p1.waitForState(s => s.turnPlayerId === p1.playerId || s.phase === 'game_over'),
+          p2.waitForState(s => s.turnPlayerId === p1.playerId || s.phase === 'game_over'),
+        ]);
       }
     }
 
@@ -302,10 +313,15 @@ test('4-player winning streak battle: target selection, intercept victory, steal
     players[0].socket.emit('steal_part', { cardId: stolenCardId });
 
     // Next undefeated clockwise from P1 is P2!
-    await players[1].waitForState(
-      s => s.phase === 'intercept_wait' && s.pendingDefenderId === players[1].playerId
-    );
-    assert.ok(players[0].state?.myHand.some(c => c.id === stolenCardId));
+    const [p0AfterSteal] = await Promise.all([
+      players[0].waitForState(
+        s => s.phase === 'intercept_wait' && s.pendingDefenderId === players[1].playerId
+      ),
+      players[1].waitForState(
+        s => s.phase === 'intercept_wait' && s.pendingDefenderId === players[1].playerId
+      ),
+    ]);
+    assert.ok(p0AfterSteal.myHand.some(c => c.id === stolenCardId));
 
     // P2 forfeits (walkover) -> advances to P4!
     players[1].socket.emit('forfeit_intercept');
