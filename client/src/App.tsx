@@ -71,10 +71,14 @@ function WaitingRoom({
   gameState,
   myId,
   onReady,
+  onUnready,
+  onLeave,
 }: {
   gameState: PublicGameState;
   myId: string;
   onReady: () => void;
+  onUnready: () => void;
+  onLeave: () => void;
 }) {
   const me = gameState.players.find(p => p.id === myId);
   const winTarget = gameState.players.length <= 2 ? 3 : 2;
@@ -105,18 +109,34 @@ function WaitingRoom({
           ))}
         </div>
 
-        {!me?.ready ? (
+        <div className="flex flex-col gap-2">
+          {!me?.ready ? (
+            <button
+              onClick={onReady}
+              className="w-full bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl text-xl transition-colors"
+            >
+              準備完了！
+            </button>
+          ) : (
+            <>
+              <p className="text-center text-green-400 font-bold py-1">
+                全員の準備完了を待っています...
+              </p>
+              <button
+                onClick={onUnready}
+                className="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2 rounded-xl text-sm transition-colors"
+              >
+                準備を解除する
+              </button>
+            </>
+          )}
           <button
-            onClick={onReady}
-            className="w-full bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl text-xl transition-colors"
+            onClick={onLeave}
+            className="w-full bg-transparent hover:bg-gray-700/60 text-gray-400 hover:text-gray-200 font-bold py-2 rounded-xl text-xs transition-colors border border-gray-700 mt-1"
           >
-            準備完了！
+            ルームから退出する
           </button>
-        ) : (
-          <p className="text-center text-green-400 font-bold">
-            全員の準備完了を待っています...
-          </p>
-        )}
+        </div>
       </div>
     </div>
   );
@@ -137,6 +157,12 @@ function App() {
       setScreen('waiting');
     });
 
+    socket.on('left_room', () => {
+      setGameState(null);
+      setBattleResult(null);
+      setScreen('start');
+    });
+
     socket.on('game_state', state => {
       setGameState(state);
       if (state.phase === 'waiting') {
@@ -154,6 +180,7 @@ function App() {
 
     return () => {
       socket.off('room_joined');
+      socket.off('left_room');
       socket.off('game_state');
       socket.off('battle_result');
       socket.off('error');
@@ -177,6 +204,8 @@ function App() {
   };
 
   const handleReady = () => socket.emit('ready');
+  const handleUnready = () => socket.emit('unready');
+  const handleLeaveRoom = useCallback(() => socket.emit('leave_room'), []);
   const handleRestart = useCallback(() => socket.emit('restart_game'), []);
 
   const handleSummon = useCallback((
@@ -209,7 +238,15 @@ function App() {
   if (screen === 'start') return <StartScreen onStart={handleStart} />;
 
   if (screen === 'waiting' && gameState) {
-    return <WaitingRoom gameState={gameState} myId={myId} onReady={handleReady} />;
+    return (
+      <WaitingRoom
+        gameState={gameState}
+        myId={myId}
+        onReady={handleReady}
+        onUnready={handleUnready}
+        onLeave={handleLeaveRoom}
+      />
+    );
   }
 
   if (!gameState) {
@@ -226,7 +263,7 @@ function App() {
       {battleResult && (
         <div
           onClick={() => setBattleResult(null)}
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-gray-900 border-2 border-yellow-500 rounded-xl p-4 shadow-2xl max-w-md w-[92%] cursor-pointer"
+          className="fixed bottom-4 right-4 z-50 bg-gray-900/95 border-2 border-yellow-500 rounded-xl p-4 shadow-2xl max-w-sm w-[92%] cursor-pointer"
         >
           <div className="flex justify-between items-center mb-2">
             <span className="font-black text-yellow-400 text-sm">⚔️ バトル結果！</span>
@@ -255,6 +292,7 @@ function App() {
         onExchangeHand={handleExchangeHand}
         onStealPart={handleStealPart}
         onRestart={handleRestart}
+        onLeaveRoom={handleLeaveRoom}
       />
     </div>
   );

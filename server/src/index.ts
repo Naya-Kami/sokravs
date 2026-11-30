@@ -2,6 +2,8 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
 import type {
   Room, Player, Chimera, PublicGameState, PublicPlayer,
   ServerToClientEvents, ClientToServerEvents, PartCard
@@ -25,6 +27,7 @@ const roomTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const HAND_SIZE = 7;
 const INTERCEPT_TIMEOUT_MS = 30000;
 const STEAL_TIMEOUT_MS = 20000;
+const DISCONNECT_TURN_TIMEOUT_MS = 15000;
 
 // -------------------------------------------------------
 // ユーティリティ
@@ -87,6 +90,7 @@ function createRoom(id: string): Room {
     phase: 'waiting',
     battleLog: ['ルームを作成しました。参加者を待っています...'],
     winner: null,
+    isDraw: false,
     turnIndex: 0,
     turnPlayerId: null,
     pendingAttackerId: null,
@@ -118,6 +122,7 @@ function toPublicState(room: Room, requesterId: string): PublicGameState {
     discardPileCount: room.discardPile.length,
     battleLog: room.battleLog,
     winner: room.winner,
+    isDraw: room.isDraw,
     turnPlayerId: room.turnPlayerId,
     pendingAttackerId: room.pendingAttackerId,
     pendingDefenderId: room.pendingDefenderId,
@@ -138,6 +143,60 @@ function broadcastState(room: Room) {
   });
 }
 
+function canPlayerSummon(player: Player): boolean {
+  const hasRight = player.hand.some(c => c.type === 'right_arm');
+  const hasBody = player.hand.some(c => c.type === 'body');
+  const hasLeft = player.hand.some(c => c.type === 'left_arm');
+  return hasRight && hasBody && hasLeft;
+}
+
+function finishGameByScore(room: Room, reason: string) {
+  clearRoomTimer(room.id);
+  const maxHall = Math.max(...room.players.map(p => p.hallOfFame.length));
+  const topByCount = room.players.filter(p => p.hallOfFame.length === maxHall);
+
+  let winners = topByCount;
+  if (topByCount.length > 1) {
+    const scoreOf = (p: Player) => p.hallOfFame.reduce((sum, c) => sum + c.stats.total, 0);
+    const maxTotal = Math.max(...topByCount.map(scoreOf));
+    winners = topByCount.filter(p => scoreOf(p) === maxTotal);
+  }
+
+  room.phase = 'game_over';
+  room.pendingAttackerId = null;
+  room.pendingDefenderId = null;
+  room.pendingChimera = null;
+  room.interceptDeadline = null;
+
+  if (winners.length === 1) {
+    room.isDraw = false;
+    room.winner = winners[0].name;
+    addLog(room, `🏆 ${reason}のため、${room.winner} の勝利！`);
+  } else {
+    room.isDraw = true;
+    room.winner = winners.map(p => p.name).join('・');
+    addLog(room, `🤝 ${reason}のため、${room.winner} の引き分け！`);
+  }
+}
+
+function scheduleDisconnectTurnSkip(room: Room) {
+  if (room.phase !== 'player_action' || !room.turnPlayerId) return;
+  const current = room.players.find(p => p.id === room.turnPlayerId);
+  if (!current || current.connected) return;
+
+  clearRoomTimer(room.id);
+  const turnId = current.id;
+  const timer = setTimeout(() => {
+    const r = rooms.get(room.id);
+    if (!r || r.phase !== 'player_action' || r.turnPlayerId !== turnId) return;
+    const p = r.players.find(pl => pl.id === turnId);
+    if (!p || p.connected) return;
+    addLog(r, `⏭️ ${p.name} は切断中のためターンをスキップしました`);
+    advanceTurn(r);
+  }, DISCONNECT_TURN_TIMEOUT_MS);
+  roomTimers.set(room.id, timer);
+}
+
 // -------------------------------------------------------
 // ゲーム開始・進行制御
 // -------------------------------------------------------
@@ -150,6 +209,7 @@ function startGame(room: Room) {
   room.phase = 'player_action';
   room.battleLog = ['ゲームスタート！'];
   room.winner = null;
+  room.isDraw = false;
   room.turnIndex = 0;
   room.turnPlayerId = room.players[0].id;
   room.pendingAttackerId = null;
@@ -177,6 +237,7 @@ function startGame(room: Room) {
   addLog(room, `▶ ${firstPlayer.name} のターン！（山札から1枚ドロー）`);
 
   broadcastState(room);
+  scheduleDisconnectTurnSkip(room);
 }
 
 function advanceGrail(room: Room) {
@@ -194,6 +255,7 @@ function checkWinner(room: Room): boolean {
   if (winner) {
     clearRoomTimer(room.id);
     room.winner = winner.name;
+    room.isDraw = false;
     room.phase = 'game_over';
     room.pendingAttackerId = null;
     room.pendingDefenderId = null;
@@ -203,15 +265,7 @@ function checkWinner(room: Room): boolean {
     return true;
   }
   if (!room.currentGrail) {
-    clearRoomTimer(room.id);
-    const sorted = [...room.players].sort((a, b) => b.hallOfFame.length - a.hallOfFame.length);
-    room.winner = sorted[0].name;
-    room.phase = 'game_over';
-    room.pendingAttackerId = null;
-    room.pendingDefenderId = null;
-    room.pendingChimera = null;
-    room.interceptDeadline = null;
-    addLog(room, `🏆 聖杯切れのため、殿堂入り最多の ${room.winner} の勝利！`);
+    finishGameByScore(room, '聖杯切れ');
     return true;
   }
   return false;
@@ -228,6 +282,13 @@ function advanceTurn(room: Room) {
     addLog(room, `${prevPlayer.name} はターン終了時に手札を7枚まで補充（+${prevPlayer.hand.length - before}枚）`);
   }
 
+  // 山札・捨て札が完全枯渇し、かつ誰も召喚できない場合は判定終了
+  if (room.deck.length === 0 && room.discardPile.length === 0 && !room.players.some(canPlayerSummon)) {
+    finishGameByScore(room, '山札・捨て札枯渇により召喚不能');
+    broadcastState(room);
+    return;
+  }
+
   room.pendingAttackerId = null;
   room.pendingDefenderId = null;
   room.pendingChimera = null;
@@ -236,7 +297,16 @@ function advanceTurn(room: Room) {
   room.interceptDeadline = null;
   room.phase = 'player_action';
 
-  room.turnIndex = (room.turnIndex + 1) % room.players.length;
+  // 接続中の次のプレイヤーを優先（全員切断中の場合はそのまま次へ）
+  let nextIdx = (room.turnIndex + 1) % room.players.length;
+  for (let i = 0; i < room.players.length; i++) {
+    const candidateIdx = (room.turnIndex + 1 + i) % room.players.length;
+    if (room.players[candidateIdx].connected) {
+      nextIdx = candidateIdx;
+      break;
+    }
+  }
+  room.turnIndex = nextIdx;
   const nextPlayer = room.players[room.turnIndex];
   room.turnPlayerId = nextPlayer.id;
 
@@ -245,6 +315,7 @@ function advanceTurn(room: Room) {
   addLog(room, `▶ ${nextPlayer.name} のターン！（山札から1枚ドロー）`);
 
   broadcastState(room);
+  scheduleDisconnectTurnSkip(room);
 }
 
 // -------------------------------------------------------
@@ -392,7 +463,20 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
   console.log(`接続: ${socket.id}`);
 
   // ---- ルーム参加（再接続対応） ----
-  socket.on('join_room', ({ roomId, playerName, playerToken }) => {
+  socket.on('join_room', (payload) => {
+    const rawRoomId = typeof payload?.roomId === 'string' ? payload.roomId.trim() : '';
+    const rawName = typeof payload?.playerName === 'string' ? payload.playerName.trim() : '';
+    const rawToken = typeof payload?.playerToken === 'string' ? payload.playerToken.trim() : '';
+
+    const roomId = rawRoomId.slice(0, 32);
+    const playerName = rawName.slice(0, 24);
+    const playerToken = rawToken.slice(0, 64);
+
+    if (!roomId || !playerName || !playerToken) {
+      socket.emit('error', 'ルームIDとプレイヤー名を正しく入力してください');
+      return;
+    }
+
     let room = rooms.get(roomId);
     if (!room) {
       room = createRoom(roomId);
@@ -406,7 +490,10 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
       existing.id = socket.id;
       existing.name = playerName || existing.name;
       existing.connected = true;
-      if (room.turnPlayerId === oldId) room.turnPlayerId = socket.id;
+      if (room.turnPlayerId === oldId) {
+        room.turnPlayerId = socket.id;
+        if (room.phase === 'player_action') clearRoomTimer(room.id);
+      }
       if (room.pendingAttackerId === oldId) room.pendingAttackerId = socket.id;
       if (room.pendingDefenderId === oldId) room.pendingDefenderId = socket.id;
       room.defeatedPlayerIds = room.defeatedPlayerIds.map(id => (id === oldId ? socket.id : id));
@@ -444,7 +531,7 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
     broadcastState(room);
   });
 
-  // ---- 準備完了 ----
+  // ---- 準備完了 / 解除 / 退室 ----
   socket.on('ready', () => {
     const room = [...rooms.values()].find(r => r.players.some(p => p.id === socket.id));
     if (!room || room.phase !== 'waiting') return;
@@ -461,6 +548,42 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
     } else {
       broadcastState(room);
     }
+  });
+
+  socket.on('unready', () => {
+    const room = [...rooms.values()].find(r => r.players.some(p => p.id === socket.id));
+    if (!room || room.phase !== 'waiting') return;
+
+    const player = room.players.find(p => p.id === socket.id);
+    if (!player || !player.ready) return;
+
+    player.ready = false;
+    addLog(room, `${player.name} が準備を解除しました`);
+    broadcastState(room);
+  });
+
+  socket.on('leave_room', () => {
+    rooms.forEach((room, roomId) => {
+      const idx = room.players.findIndex(p => p.id === socket.id);
+      if (idx === -1) return;
+      if (room.phase !== 'waiting' && room.phase !== 'game_over') {
+        socket.emit('error', '対戦中は退室できません');
+        return;
+      }
+
+      const [removed] = room.players.splice(idx, 1);
+      socket.leave(roomId);
+      addLog(room, `${removed.name} が退室しました`);
+      socket.emit('left_room');
+
+      const activeCount = room.players.filter(p => p.connected).length;
+      if (activeCount === 0) {
+        clearRoomTimer(roomId);
+        rooms.delete(roomId);
+      } else {
+        broadcastState(room);
+      }
+    });
   });
 
   // ---- 再戦 ----
@@ -657,6 +780,9 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
         clearRoomTimer(roomId);
         rooms.delete(roomId);
       } else {
+        if (room.phase === 'player_action' && room.turnPlayerId === player.id) {
+          scheduleDisconnectTurnSkip(room);
+        }
         broadcastState(room);
       }
     });
@@ -664,13 +790,22 @@ io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>)
 });
 
 // -------------------------------------------------------
-// ヘルスチェック
+// ヘルスチェック & 本番ビルド静的配信
 // -------------------------------------------------------
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size });
 });
 
-const PORT = 3001;
+const clientDistDir = path.resolve(__dirname, '../../client/dist');
+if (fs.existsSync(clientDistDir)) {
+  app.use(express.static(clientDistDir));
+  app.get('/{*splat}', (req, res, next) => {
+    if (req.path.startsWith('/socket.io')) return next();
+    res.sendFile(path.join(clientDistDir, 'index.html'));
+  });
+}
+
+const PORT = Number(process.env.PORT) || 3001;
 httpServer.listen(PORT, () => {
   console.log(`Socket.io サーバー起動中: http://localhost:${PORT}`);
 });

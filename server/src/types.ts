@@ -80,6 +80,7 @@ export interface Room {
   phase: GamePhase;
   battleLog: string[];
   winner: string | null;
+  isDraw: boolean;
   turnIndex: number;
   turnPlayerId: string | null;
   pendingAttackerId: string | null;
@@ -110,6 +111,7 @@ export interface PublicGameState {
   discardPileCount: number;
   battleLog: string[];
   winner: string | null;
+  isDraw: boolean;
   turnPlayerId: string | null;
   pendingAttackerId: string | null;
   pendingDefenderId: string | null;
@@ -132,6 +134,7 @@ export interface BattleResultData {
 
 export interface ServerToClientEvents {
   room_joined: (data: { roomId: string; playerId: string }) => void;
+  left_room: () => void;
   game_state: (state: PublicGameState) => void;
   error: (msg: string) => void;
   battle_result: (data: BattleResultData) => void;
@@ -140,6 +143,8 @@ export interface ServerToClientEvents {
 export interface ClientToServerEvents {
   join_room: (data: { roomId: string; playerName: string; playerToken: string }) => void;
   ready: () => void;
+  unready: () => void;
+  leave_room: () => void;
   restart_game: () => void;
   exchange_hand: (data: { keepCardId: string | null }) => void;
   summon: (data: {

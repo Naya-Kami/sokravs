@@ -24,6 +24,7 @@ interface GameBoardProps {
   onExchangeHand: (keepCardId: string | null) => void;
   onStealPart: (cardId: string) => void;
   onRestart: () => void;
+  onLeaveRoom: () => void;
 }
 
 const GameBoard: React.FC<GameBoardProps> = ({
@@ -35,6 +36,7 @@ const GameBoard: React.FC<GameBoardProps> = ({
   onExchangeHand,
   onStealPart,
   onRestart,
+  onLeaveRoom,
 }) => {
   const [selectedRight, setSelectedRight] = useState<PartCard | null>(null);
   const [selectedBody, setSelectedBody] = useState<PartCard | null>(null);
@@ -43,7 +45,8 @@ const GameBoard: React.FC<GameBoardProps> = ({
   const [selectedTargetId, setSelectedTargetId] = useState<string>('');
   const [exchangeMode, setExchangeMode] = useState(false);
   const [keepCard, setKeepCard] = useState<PartCard | null>(null);
-  const [remainingSec, setRemainingSec] = useState<number>(0);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [showRules, setShowRules] = useState(false);
 
   const me = gameState.players.find(p => p.id === myId);
   const opponents = gameState.players.filter(p => p.id !== myId);
@@ -52,51 +55,33 @@ const GameBoard: React.FC<GameBoardProps> = ({
   const isMyIntercept = gameState.phase === 'intercept_wait' && gameState.pendingDefenderId === myId;
   const isMySteal = gameState.phase === 'steal_part' && gameState.pendingAttackerId === myId;
 
-  // 攻撃対象の初期値自動セット
+  // カウントダウン用インターバル（setIntervalコールバック内でのみstate更新）
   useEffect(() => {
-    if (opponents.length > 0 && !opponents.some(o => o.id === selectedTargetId)) {
-      setSelectedTargetId(opponents[0].id);
-    }
-  }, [opponents, selectedTargetId]);
-
-  // 自分のターンや迎え撃ちが終わったら選択状態リセット
-  useEffect(() => {
-    if (!isMyTurn) {
-      setExchangeMode(false);
-      setKeepCard(null);
-    }
-    if (!isMyTurn && !isMyIntercept) {
-      setSelectedRight(null);
-      setSelectedBody(null);
-      setSelectedLeft(null);
-      setSelectedEquip(null);
-    }
-  }, [isMyTurn, isMyIntercept]);
-
-  // 手札が変わった際、手札から消えた選択カードをクリア
-  useEffect(() => {
-    const handIds = new Set(gameState.myHand.map(c => c.id));
-    if (selectedRight && !handIds.has(selectedRight.id)) setSelectedRight(null);
-    if (selectedBody && !handIds.has(selectedBody.id)) setSelectedBody(null);
-    if (selectedLeft && !handIds.has(selectedLeft.id)) setSelectedLeft(null);
-    if (selectedEquip && !handIds.has(selectedEquip.id)) setSelectedEquip(null);
-    if (keepCard && !handIds.has(keepCard.id)) setKeepCard(null);
-  }, [gameState.myHand, selectedRight, selectedBody, selectedLeft, selectedEquip, keepCard]);
-
-  // カウントダウンタイマー更新
-  useEffect(() => {
-    if (!gameState.interceptDeadline) {
-      setRemainingSec(0);
-      return;
-    }
-    const update = () => {
-      const diff = Math.max(0, Math.ceil((gameState.interceptDeadline! - Date.now()) / 1000));
-      setRemainingSec(diff);
-    };
-    update();
-    const id = setInterval(update, 500);
+    if (!gameState.interceptDeadline) return;
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 500);
     return () => clearInterval(id);
   }, [gameState.interceptDeadline]);
+
+  const remainingSec = gameState.interceptDeadline
+    ? Math.max(0, Math.ceil((gameState.interceptDeadline - nowMs) / 1000))
+    : 0;
+
+  // 手札・フェーズに応じた有効選択状態の派生計算
+  const handIds = new Set(gameState.myHand.map(c => c.id));
+  const canSelectParts = isMyTurn || isMyIntercept;
+  const effectiveExchangeMode = isMyTurn && exchangeMode;
+
+  const activeRight = canSelectParts && selectedRight && handIds.has(selectedRight.id) ? selectedRight : null;
+  const activeBody = canSelectParts && selectedBody && handIds.has(selectedBody.id) ? selectedBody : null;
+  const activeLeft = canSelectParts && selectedLeft && handIds.has(selectedLeft.id) ? selectedLeft : null;
+  const activeEquip = canSelectParts && selectedEquip && handIds.has(selectedEquip.id) ? selectedEquip : null;
+  const activeKeepCard = effectiveExchangeMode && keepCard && handIds.has(keepCard.id) ? keepCard : null;
+
+  const effectiveTargetId = opponents.some(o => o.id === selectedTargetId)
+    ? selectedTargetId
+    : (opponents[0]?.id ?? '');
 
   const rightArms = gameState.myHand.filter(c => c.type === 'right_arm');
   const bodies = gameState.myHand.filter(c => c.type === 'body');
@@ -104,8 +89,8 @@ const GameBoard: React.FC<GameBoardProps> = ({
   const equipments = gameState.myHand.filter(c => c.type === 'equipment');
 
   const canBuildChimera = rightArms.length > 0 && bodies.length > 0 && leftArms.length > 0;
-  const previewChimera = selectedRight && selectedBody && selectedLeft
-    ? buildChimera(selectedRight, selectedBody, selectedLeft, selectedEquip)
+  const previewChimera = activeRight && activeBody && activeLeft
+    ? buildChimera(activeRight, activeBody, activeLeft, activeEquip)
     : null;
 
   const turnPlayer = gameState.players.find(p => p.id === gameState.turnPlayerId);
@@ -113,9 +98,9 @@ const GameBoard: React.FC<GameBoardProps> = ({
   const pendingDefender = gameState.players.find(p => p.id === gameState.pendingDefenderId);
 
   const handleSummonClick = () => {
-    if (!previewChimera || !selectedTargetId) return;
+    if (!previewChimera || !effectiveTargetId) return;
     onSummon(
-      selectedTargetId,
+      effectiveTargetId,
       previewChimera.right.id,
       previewChimera.body.id,
       previewChimera.left.id,
@@ -142,8 +127,8 @@ const GameBoard: React.FC<GameBoardProps> = ({
   };
 
   const handleConfirmExchange = () => {
-    if (gameState.myHand.length > 0 && !keepCard) return;
-    onExchangeHand(keepCard?.id ?? null);
+    if (gameState.myHand.length > 0 && !activeKeepCard) return;
+    onExchangeHand(activeKeepCard?.id ?? null);
     setExchangeMode(false);
     setKeepCard(null);
   };
@@ -164,9 +149,9 @@ const GameBoard: React.FC<GameBoardProps> = ({
       {cards.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1.5">
           {cards.map(c => {
-            const isSelected = exchangeMode ? keepCard?.id === c.id : selected?.id === c.id;
-            const isDimmed = exchangeMode
-              ? keepCard !== null && keepCard.id !== c.id
+            const isSelected = effectiveExchangeMode ? activeKeepCard?.id === c.id : selected?.id === c.id;
+            const isDimmed = effectiveExchangeMode
+              ? activeKeepCard !== null && activeKeepCard.id !== c.id
               : selected !== null && selected.id !== c.id;
             return (
               <PartCardView
@@ -175,9 +160,9 @@ const GameBoard: React.FC<GameBoardProps> = ({
                 selected={isSelected}
                 dimmed={isDimmed}
                 onClick={() => {
-                  if (exchangeMode) {
+                  if (effectiveExchangeMode) {
                     setKeepCard(prev => (prev?.id === c.id ? null : c));
-                  } else if (isMyTurn || isMyIntercept) {
+                  } else if (canSelectParts) {
                     onSelect(selected?.id === c.id ? null : c);
                   }
                 }}
@@ -192,16 +177,63 @@ const GameBoard: React.FC<GameBoardProps> = ({
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col p-2 sm:p-4 gap-3 max-w-6xl mx-auto">
 
+      {/* ルール・効果ガイドモーダル */}
+      {showRules && (
+        <div
+          onClick={() => setShowRules(false)}
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="bg-gray-900 border-2 border-blue-500 rounded-2xl p-5 max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-black text-blue-400">📖 遊び方・公式ルール</h3>
+              <button
+                onClick={() => setShowRules(false)}
+                className="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded text-gray-300"
+              >
+                閉じる
+              </button>
+            </div>
+            <div className="text-xs text-gray-300 space-y-2.5 leading-relaxed">
+              <div>
+                <div className="font-bold text-yellow-300 mb-0.5">🏆 勝利条件</div>
+                <p>2人対戦時は先に3体、3〜4人対戦時は先に2体の偉人を「殿堂入り」させたプレイヤーの優勝です。</p>
+              </div>
+              <div>
+                <div className="font-bold text-yellow-300 mb-0.5">⚡ 自分のターン</div>
+                <p>ターン開始時に山札から1枚ドローします。その後、以下のどちらかを選びます：</p>
+                <ul className="list-disc pl-4 mt-1 space-y-0.5">
+                  <li><b>偉人召喚＆攻撃</b>：手札から「右腕・胴体・左腕（＋任意で装備1枚）」を合成して相手を1人指名します。</li>
+                  <li><b>手札交換</b>：手札に1枚だけ残して残りをすべて捨て、7枚まで引き直してターン終了します。</li>
+                </ul>
+              </div>
+              <div>
+                <div className="font-bold text-yellow-300 mb-0.5">🔥 勝ち抜きバトルと殿堂入り</div>
+                <p>攻撃側が勝利すると防御側の出したパーツから1枚奪取でき、同じ偉人のまま次の対戦相手へ連続攻撃します。全員を撃破すると聖杯を獲得して殿堂入り！途中で負けるか引き分けると両者の偉人は捨て札になります。</p>
+              </div>
+              <div>
+                <div className="font-bold text-yellow-300 mb-0.5">🏳️ 不戦敗</div>
+                <p>迎え撃つパーツが揃わない・温存したい場合は降参できます。ただし手札からランダムに1枚奪われます。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ゲーム終了オーバーレイ */}
       {gameState.phase === 'game_over' && gameState.winner && (
         <div className="fixed inset-0 bg-black/85 flex items-center justify-center z-50 p-4">
           <div className="bg-gray-900 border-4 border-yellow-500 rounded-2xl p-6 max-w-lg w-full text-center shadow-2xl">
-            <div className="text-6xl mb-3">🏆</div>
+            <div className="text-6xl mb-3">{gameState.isDraw ? '🤝' : '🏆'}</div>
             <div className="text-3xl font-black text-yellow-400 mb-2">
-              {gameState.winner} の優勝！
+              {gameState.isDraw ? `引き分け（${gameState.winner}）` : `${gameState.winner} の優勝！`}
             </div>
             <p className="text-gray-300 text-sm mb-4">
-              {gameState.winTargetCount}体の偉人を殿堂入りさせました！
+              {gameState.isDraw
+                ? '同点のため引き分けとなりました！'
+                : '決着がつきました！'}
             </p>
             <div className="bg-gray-800 rounded-xl p-3 mb-5 text-left max-h-48 overflow-y-auto">
               <div className="text-xs text-gray-400 font-bold mb-2">最終スコア</div>
@@ -212,12 +244,20 @@ const GameBoard: React.FC<GameBoardProps> = ({
                 </div>
               ))}
             </div>
-            <button
-              onClick={onRestart}
-              className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-xl text-lg transition-colors"
-            >
-              🔁 同じメンバーでもう一度遊ぶ
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={onRestart}
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-xl text-lg transition-colors"
+              >
+                🔁 同じメンバーでもう一度遊ぶ
+              </button>
+              <button
+                onClick={onLeaveRoom}
+                className="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-2.5 rounded-xl text-sm transition-colors border border-gray-700"
+              >
+                トップ画面に戻る
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -228,9 +268,17 @@ const GameBoard: React.FC<GameBoardProps> = ({
           <div>
             <div className="flex items-center justify-between text-xs text-yellow-400 font-bold mb-1">
               <span>⚱️ 現在の聖杯ルール</span>
-              <span className="bg-yellow-900/60 px-2 py-0.5 rounded text-yellow-200">
-                優勝条件: {gameState.winTargetCount}体
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="bg-yellow-900/60 px-2 py-0.5 rounded text-yellow-200">
+                  優勝条件: {gameState.winTargetCount}体
+                </span>
+                <button
+                  onClick={() => setShowRules(true)}
+                  className="bg-gray-700 hover:bg-gray-600 text-gray-200 px-2 py-0.5 rounded transition-colors"
+                >
+                  📖 ルール
+                </button>
+              </div>
             </div>
             {gameState.currentGrail ? (
               <>
@@ -315,9 +363,15 @@ const GameBoard: React.FC<GameBoardProps> = ({
                 <div className="text-green-400 font-black text-base sm:text-lg">
                   ⚡ あなたのターンです！（ターン開始ドロー済み）
                 </div>
-                <p className="text-gray-300 text-xs mt-1">
-                  手札から「右腕・胴体・左腕（＋装備）」を選んで相手を攻撃するか、「手札交換」を行ってください。
-                </p>
+                {canBuildChimera ? (
+                  <p className="text-gray-300 text-xs mt-1">
+                    手札から「右腕・胴体・左腕（＋装備）」を選んで相手を攻撃するか、「手札交換」を行ってください。
+                  </p>
+                ) : (
+                  <p className="text-amber-300 text-xs font-bold mt-1">
+                    ⚠️ 手札に「右腕・胴体・左腕」が揃っていないため召喚できません。「🔄 手札交換（1枚残し）」を行ってください。
+                  </p>
+                )}
               </div>
             ) : (
               <div className="text-gray-300 font-bold text-sm py-2">
@@ -403,7 +457,7 @@ const GameBoard: React.FC<GameBoardProps> = ({
       </div>
 
       {/* 合成プレビュー & 召喚/迎撃アクション */}
-      {previewChimera && (isMyTurn || isMyIntercept) && !exchangeMode && (
+      {previewChimera && canSelectParts && !effectiveExchangeMode && (
         <div className="bg-gray-800 rounded-xl p-3 border-2 border-yellow-500">
           <div className="text-center text-yellow-400 font-bold text-sm mb-2">
             ⚗️ 錬成プレビュー
@@ -422,7 +476,7 @@ const GameBoard: React.FC<GameBoardProps> = ({
                       key={op.id}
                       onClick={() => setSelectedTargetId(op.id)}
                       className={`text-xs font-bold px-3 py-1 rounded-full border transition-colors ${
-                        selectedTargetId === op.id
+                        effectiveTargetId === op.id
                           ? 'bg-red-600 border-red-400 text-white'
                           : 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600'
                       }`}
@@ -436,7 +490,7 @@ const GameBoard: React.FC<GameBoardProps> = ({
                 onClick={handleSummonClick}
                 className="bg-yellow-500 hover:bg-yellow-400 text-black font-black py-2.5 px-6 rounded-xl text-base shadow-lg transition-colors"
               >
-                ⚡ 「{opponents.find(o => o.id === selectedTargetId)?.name ?? '相手'}」に召喚して攻撃！
+                ⚡ 「{opponents.find(o => o.id === effectiveTargetId)?.name ?? '相手'}」に召喚して攻撃！
               </button>
             </div>
           )}
@@ -468,13 +522,17 @@ const GameBoard: React.FC<GameBoardProps> = ({
 
           {isMyTurn && (
             <div className="flex gap-2">
-              {!exchangeMode ? (
+              {!effectiveExchangeMode ? (
                 <button
                   onClick={() => {
                     setExchangeMode(true);
                     setKeepCard(null);
                   }}
-                  className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition-colors"
+                  className={`${
+                    !canBuildChimera
+                      ? 'bg-amber-500 hover:bg-amber-400 text-black animate-pulse'
+                      : 'bg-sky-700 hover:bg-sky-600 text-white'
+                  } text-xs font-bold py-1.5 px-3 rounded-lg transition-colors`}
                 >
                   🔄 手札交換（1枚残し）
                 </button>
@@ -482,13 +540,13 @@ const GameBoard: React.FC<GameBoardProps> = ({
                 <div className="flex gap-2">
                   <button
                     onClick={handleConfirmExchange}
-                    disabled={gameState.myHand.length > 0 && !keepCard}
+                    disabled={gameState.myHand.length > 0 && !activeKeepCard}
                     className="bg-green-600 disabled:bg-gray-700 disabled:text-gray-500 hover:bg-green-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition-colors"
                   >
                     {gameState.myHand.length === 0
                       ? '7枚引き直す'
-                      : keepCard
-                      ? `「${keepCard.partName}」を残して交換確定`
+                      : activeKeepCard
+                      ? `「${activeKeepCard.partName}」を残して交換確定`
                       : '残す1枚を選択してください'}
                   </button>
                   <button
@@ -506,16 +564,16 @@ const GameBoard: React.FC<GameBoardProps> = ({
           )}
         </div>
 
-        {exchangeMode && (
+        {effectiveExchangeMode && (
           <div className="bg-sky-950/60 border border-sky-700 text-sky-200 text-xs rounded-lg p-2 mb-3 text-center">
             手札に<strong>残したいカードを1枚だけ</strong>選んでください（それ以外は捨て札になり、7枚まで引き直してターン終了します）。
           </div>
         )}
 
-        {renderHandSection('右腕パーツ', rightArms, selectedRight, setSelectedRight)}
-        {renderHandSection('胴体パーツ', bodies, selectedBody, setSelectedBody)}
-        {renderHandSection('左腕パーツ', leftArms, selectedLeft, setSelectedLeft)}
-        {renderHandSection('装備カード', equipments, selectedEquip, setSelectedEquip, true)}
+        {renderHandSection('右腕パーツ', rightArms, activeRight, setSelectedRight)}
+        {renderHandSection('胴体パーツ', bodies, activeBody, setSelectedBody)}
+        {renderHandSection('左腕パーツ', leftArms, activeLeft, setSelectedLeft)}
+        {renderHandSection('装備カード', equipments, activeEquip, setSelectedEquip, true)}
       </div>
 
       {/* 自分の殿堂入りスロット */}

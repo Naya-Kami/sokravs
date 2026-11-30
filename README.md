@@ -10,9 +10,10 @@
 
 ```text
 sokravs/
-├── handoff.md   # 引き継ぎ書・設計仕様・実装済みルール詳細
-├── client/      # フロントエンド (React 19 + TypeScript + Vite 8 + Tailwind CSS 4)
-└── server/      # バックエンド (Node.js + Express 5 + Socket.io 4 + TypeScript)
+├── .github/workflows/ci.yml   # CI (typecheck / lint / test / build)
+├── handoff.md                 # 引き継ぎ書・設計仕様・実装済みルール詳細
+├── client/                    # フロントエンド (React 19 + TypeScript + Vite 8 + Tailwind CSS 4)
+└── server/                    # バックエンド (Node.js + Express 5 + Socket.io 4 + TypeScript)
 ```
 
 ---
@@ -36,22 +37,54 @@ npm run dev -- --host --port 3000
 
 起動後、ブラウザで `http://localhost:3000` を2つのタブで開き、同じルームIDを入力して「準備完了！」を押すと対戦テストができます。
 
+### 本番モード（単一ポート配信）
+`client` をビルドした状態で `server` を起動すると、Express（デフォルト `PORT=3001`）が `client/dist` の静的ファイルと Socket.io を同一オリジンで配信します。
+
+```bash
+npm --prefix client ci && npm --prefix client run build
+npm --prefix server ci && PORT=3001 npm --prefix server run start
+```
+
+### 検証コマンド
+```bash
+npm --prefix server run typecheck
+npm --prefix server test
+npm --prefix server run build
+npm --prefix client run lint
+npm --prefix client run build
+```
+
 ---
 
 ## やるべきこと（残タスク）
 
-- [ ] **1. ローカルビルド・動作確認（最優先）**
-  - `server/` の TypeScript 型チェック・起動確認（`npm ci && npm run start`）
-  - `client/` の型チェック・ビルド確認（`npm ci && npm run build`）
-  - ブラウザ 2 タブでの通し対戦テスト（ターン制・相手指名・勝ち抜きバトル・手札交換・装備カード・聖杯判定・再接続復帰）
+### 完了済み
+- [x] **サーバー・クライアント型チェック／ビルド／ユニットテスト基盤整備**
+  - `server`: `typecheck` / `build` / `tsx --test`（[gameLogic.test.ts](./server/tests/gameLogic.test.ts)）を追加・パス確認
+  - `client`: `oxlint` 警告 0 件化・`tsc -b && vite build` パス確認
+  - GitHub Actions CI（[ci.yml](./.github/workflows/ci.yml)）を追加
+- [x] **進行不能リスク・基本UXの修正**
+  - 聖杯切れ・山札/捨て札完全枯渇時の同点判定（総ステ比較＋引き分け対応）
+  - 切断プレイヤーのターン自動スキップ猶予（15秒）と接続中プレイヤー優先のターン進行
+  - 待機室での「準備解除」「退室」およびゲーム終了後の「トップ画面に戻る」導線追加
+  - `join_room` 入力バリデーション・単一ポート本番静的配信（`client/dist`）・ルール説明モーダル追加
+
+### 今後のタスク（優先度順）
+
+- [ ] **1. ブラウザ実機・LAN疎通・3〜4人対戦テスト（最優先）**
+  - ブラウザ実画面で 2〜4 人の通し対戦（召喚・勝ち抜きバトル・奪取・効果無効・引き分け）を確認
   - Windows ファイアウォール許可（TCP `3000`, `3001`）を設定し、PC・iPad 間の LAN 疎通確認
-- [ ] **2. イラストの差し替え（任意）**
-  - 現在 SVG で補完している 12 体の偉人＋装備 8 種を、必要に応じてリアル油絵画像へ差し替え
-- [ ] **3. Discord Activities (SDK) 連携**
-  - Discord Developer Portal でのアプリ／Activity 登録
-  - `@discord/embedded-app-sdk` の `discordSdk.ready()` 初期化、参加者名・アイコンの取得と反映
+- [ ] **2. Discord Activities (SDK) 連携（高）**
+  - Discord Developer Portal でのアプリ／Activity 登録および URL Mapping 設定
+  - `@discord/embedded-app-sdk` の `discordSdk.ready()` 初期化、OAuth2 トークン交換用 `/api/token` エンドポイント実装
+  - `discordSdk.instanceId` を使ったボイスチャンネル単位の自動ルーム参加、参加者名・アイコンの反映
   - `cloudflared` や `ngrok` 等を用いた HTTPS トンネルでのボイスチャンネル実機テスト
-- [ ] **4. 仕上げ・演出強化**
-  - 効果音・BGM の追加
-  - 召喚・殿堂入りアニメーションの追加
-  - 3〜4 人対戦の最終テスト
+- [ ] **3. 保守性向上・コード整理（中）**
+  - `server/src/types.ts`・`gameLogic.ts`・`data.ts` と `client/src/` 側の二重管理を `shared/` へ統合（または同期チェックテスト追加）
+  - Vite テンプレート由来の未使用ファイル（`client/src/assets/*`, `client/public/icons.svg`, `client/src/App.css`）および未使用パッケージ（`zustand` 等）の整理または活用
+- [ ] **4. イラストの差し替え（任意）**
+  - 現在 SVG で補完している 12 体の偉人＋装備 8 種を、必要に応じてリアル油絵画像へ差し替え
+- [ ] **5. 演出・体験強化（低〜中）**
+  - Web Audio API 等による効果音・BGM（ミュート切替付き）
+  - `framer-motion` を活用した召喚・バトル・殿堂入りアニメーションと召喚口上演出
+  - 勝ち抜き連戦中に上書きされにくいバトル結果履歴／通知 UI の改善
