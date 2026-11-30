@@ -69,28 +69,32 @@ npm --prefix client run build
   - 待機室での「準備解除」「退室」およびゲーム終了後の「トップ画面に戻る」導線追加
   - `join_room` 入力バリデーション・単一ポート本番静的配信（`client/dist`）・ルール説明モーダル追加
 
+- [x] **リロード復帰・再戦投票フロー・トースト通知UI**
+  - `sessionStorage` に `playerToken` / `roomId` / `playerName` を保存し、F5 リロード時や一時切断からの自動再入室を実装（退室時・失敗時はクリア）
+  - `window.alert()` を廃止し、Discord Activity iframe でも動作する画面内トースト通知（[ToastContainer.tsx](./client/src/components/ToastContainer.tsx)）へ置換
+  - `restart_game` / `cancel_restart_game` を接続中プレイヤー全員同意の再戦投票方式に変更し、切断中プレイヤーを自動除外して開始するよう改善
+- [x] **Discord Activities (SDK) コード連携**
+  - `@discord/embedded-app-sdk` 初期化・OAuth2 認証・`instanceId`/`channelId` による自動ルーム参加と名前/アイコン反映（[discord.ts](./client/src/lib/discord.ts)）
+  - サーバー側 OAuth2 トークン交換用 `POST /api/token` エンドポイント（[server/src/index.ts](./server/src/index.ts)）と Vite `/api` プロキシ、`.env.example` を追加
+- [x] **演出・体験強化（効果音・アニメーション・バトル結果履歴）**
+  - Web Audio API による効果音・アンビエント BGM（ミュート/BGM 切替付き、[sound.ts](./client/src/lib/sound.ts)）を追加
+  - `framer-motion` によるパーツ合体・カード選択・召喚口上カットイン・殿堂入り祝福アニメーションを追加
+  - 連戦中も上書きされないバトル結果履歴と聖杯ルール別計算内訳モーダル（[BattleHistoryModal.tsx](./client/src/components/BattleHistoryModal.tsx)）を追加
+- [x] **サーバー統合テスト追加（2〜4人対戦・再接続・再戦投票・Discord `/api/token`）**
+  - [integration.test.ts](./server/tests/integration.test.ts) に 2人戦完走・4人勝ち抜き連戦・途中再接続・再戦投票＆切断除外・`/api/token` の自動テストを追加
+
 ### 今後のタスク（優先度順）
 
 - [ ] **1. ブラウザ実機・LAN疎通・3〜4人対戦テスト（最優先）**
-  - ブラウザ実画面で 2〜4 人の通し対戦（召喚・勝ち抜きバトル・奪取・効果無効・引き分け）を確認
+  - ブラウザ実画面で 2〜4 人の通し対戦（召喚・勝ち抜きバトル・奪取・効果無効・引き分け）を確認（サーバー自動統合テストは実装済）
   - Windows ファイアウォール許可（TCP `3000`, `3001`）を設定し、PC・iPad 間の LAN 疎通確認
-- [ ] **2. リロード復帰・再戦フロー・通知UIの改善（高）**
-  - `client/src/App.tsx`: `sessionStorage` に `playerToken` だけでなく `roomId` / `playerName` も保存し、F5 リロード時に手動再入力なしで自動再入室できるよう改善（退室時に削除）
-  - `client/src/App.tsx`: `window.alert()` によるエラー表示を画面内トースト通知へ置換（Discord Activity の iframe 内では `alert()` が制限・ブロックされるため）
-  - `server/src/index.ts`: `restart_game` で1人の操作による強制再戦・切断中プレイヤーの巻き込みを防ぎ、待機室へ戻す／全員同意または接続中プレイヤーのみで開始する仕様へ改善
-- [ ] **3. Discord Activities (SDK) 連携（高）**
-  - Discord Developer Portal でのアプリ／Activity 登録および URL Mapping 設定
-  - `@discord/embedded-app-sdk` の `discordSdk.ready()` 初期化、OAuth2 トークン交換用 `/api/token` エンドポイント実装
-  - `discordSdk.instanceId` を使ったボイスチャンネル単位の自動ルーム参加、参加者名・アイコンの反映
+- [ ] **2. Discord Activities の Portal 登録・本番デプロイ・実機テスト（高）**
+  - Discord Developer Portal でのアプリ／Activity 登録および URL Mapping 設定、`.env` への `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` / `VITE_DISCORD_CLIENT_ID` 設定
   - 本番デプロイ先（Render / Railway / Fly.io / VPS 等）選定と `cloudflared` 等でのボイスチャンネル実機テスト
-- [ ] **4. 保守性向上・セキュリティ・アセット軽量化（中）**
+- [ ] **3. 保守性向上・セキュリティ・アセット軽量化（中）**
   - `server/src/types.ts`・`gameLogic.ts`・`data.ts` と `client/src/` 側の二重管理を `shared/` へ統合（または同期チェックテスト追加、`client/src/data/cards.ts` の未参照整理）
-  - 画像アセット軽量化：`client/public/images/` の AI 生成 JPEG 8 枚（計約 5.4MB）を WebP 変換やリサイズで圧縮し、スマホ／Discord iframe での読み込みを高速化
+  - 画像アセット軽量化：`client/public/images/` の既存 AI 生成 JPEG 8 枚（計約 5.4MB）を WebP 変換やリサイズで圧縮し、スマホ／Discord iframe での読み込みを高速化
   - 本番環境向けの CORS オリジン制限、ルーム数上限、長時間放置ルームの自動クリーンアップ追加
   - Vite テンプレート由来の未使用ファイル（`client/src/assets/*`, `client/public/icons.svg`, `client/src/App.css`）および未使用パッケージ（`zustand` 等）の整理または活用
-- [ ] **5. イラストの差し替え（任意）**
-  - 現在 SVG で補完している 12 体の偉人＋装備 8 種を、必要に応じてリアル油絵画像へ差し替え
-- [ ] **6. 演出・体験強化（低〜中）**
-  - Web Audio API 等による効果音・BGM（ミュート切替付き）
-  - `framer-motion` を活用した召喚・バトル・殿堂入りアニメーションと召喚口上演出
-  - 勝ち抜き連戦中に上書きされにくいバトル結果履歴／詳細内訳（聖杯ルール別計算結果）の表示改善
+- [ ] **4. 残りイラストの差し替え（任意）**
+  - ジャンヌ・ダルク／マリー・アントワネット／卑弥呼の 3 体は油絵イラストへ差し替え済（計 11/20 体完了）。画像生成クォータ回復後、残り 9 体の偉人（ダ・ヴィンチ、チンギス・ハン、モーツァルト、豊臣秀吉、ガリレオ、徳川家康、ナイチンゲール、安倍晴明、ペリー）＋装備 8 種を差し替え

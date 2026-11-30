@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import type { Chimera } from '../types';
 
 interface ChimeraDisplayProps {
@@ -6,6 +7,7 @@ interface ChimeraDisplayProps {
   label?: string;
   highlight?: boolean;
   compact?: boolean;
+  animateAssembly?: boolean;
 }
 
 const getPartStyle = (type: string, imageUrl: string): React.CSSProperties => {
@@ -20,11 +22,24 @@ const getPartStyle = (type: string, imageUrl: string): React.CSSProperties => {
   };
 };
 
-const ChimeraDisplay: React.FC<ChimeraDisplayProps> = ({ chimera, label, highlight, compact }) => {
+const ChimeraDisplay: React.FC<ChimeraDisplayProps> = ({
+  chimera,
+  label,
+  highlight,
+  compact,
+  animateAssembly = false,
+}) => {
   const partW = compact ? 'w-12 h-20' : 'w-20 h-32';
+  const assemblyKey = `${chimera.right.id}-${chimera.body.id}-${chimera.left.id}-${chimera.equipment?.id ?? 'none'}`;
 
   return (
-    <div className={`rounded-xl p-3 border-2 ${highlight ? 'border-yellow-400 bg-yellow-950/30 shadow-lg shadow-yellow-500/10' : 'border-gray-600 bg-gray-800/90'}`}>
+    <motion.div
+      key={animateAssembly ? assemblyKey : undefined}
+      initial={animateAssembly ? { opacity: 0, scale: 0.92 } : false}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
+      className={`rounded-xl p-3 border-2 ${highlight ? 'border-yellow-400 bg-yellow-950/30 shadow-lg shadow-yellow-500/10' : 'border-gray-600 bg-gray-800/90'}`}
+    >
       {label && <div className="text-center text-gray-400 text-xs mb-1 font-bold">{label}</div>}
       <div className={`text-center font-black ${compact ? 'text-xs' : 'text-base'} text-yellow-300 mb-1 tracking-wide`}>
         {chimera.name}
@@ -34,12 +49,33 @@ const ChimeraDisplay: React.FC<ChimeraDisplayProps> = ({ chimera, label, highlig
       </div>
 
       {/* 3分割画像 + 装備 */}
-      <div className="flex gap-0.5 justify-center items-center mb-2">
-        <div className={`${partW} rounded-l border border-gray-700/80`} style={getPartStyle('right_arm', chimera.right.imageUrl)} />
-        <div className={`${partW} border-y border-gray-700/80`} style={getPartStyle('body', chimera.body.imageUrl)} />
-        <div className={`${partW} rounded-r border border-gray-700/80`} style={getPartStyle('left_arm', chimera.left.imageUrl)} />
+      <div className="flex gap-0.5 justify-center items-center mb-2 overflow-hidden">
+        <motion.div
+          initial={animateAssembly ? { x: -32, opacity: 0 } : false}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+          className={`${partW} rounded-l border border-gray-700/80`}
+          style={getPartStyle('right_arm', chimera.right.imageUrl)}
+        />
+        <motion.div
+          initial={animateAssembly ? { y: -16, scale: 0.85, opacity: 0 } : false}
+          animate={{ y: 0, scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.04 }}
+          className={`${partW} border-y border-gray-700/80`}
+          style={getPartStyle('body', chimera.body.imageUrl)}
+        />
+        <motion.div
+          initial={animateAssembly ? { x: 32, opacity: 0 } : false}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.08 }}
+          className={`${partW} rounded-r border border-gray-700/80`}
+          style={getPartStyle('left_arm', chimera.left.imageUrl)}
+        />
         {chimera.equipment && (
-          <div
+          <motion.div
+            initial={animateAssembly ? { scale: 0.5, rotate: -12, opacity: 0 } : false}
+            animate={{ scale: 1, rotate: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 22, delay: 0.14 }}
             className={`${compact ? 'w-10 h-14' : 'w-14 h-20'} ml-1.5 rounded border border-purple-400 bg-gray-900 bg-cover bg-center flex-shrink-0`}
             style={{ backgroundImage: `url(${chimera.equipment.imageUrl})` }}
             title={`装備: ${chimera.equipment.partName}`}
@@ -69,7 +105,7 @@ const ChimeraDisplay: React.FC<ChimeraDisplayProps> = ({ chimera, label, highlig
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 

@@ -45,9 +45,9 @@ export const HERO_CARDS: PartCard[] = [
   { id: 'caesar_left', type: 'left_arm', originName: 'カエサル', partName: '・サル', might: 700, wisdom: 800, imageUrl: '/images/caesar.jpg', description: '来た、見た、勝ったと宣言した。' },
 
   // 9. ジャンヌ・ダルク
-  { id: 'jeanne_right', type: 'right_arm', originName: 'ジャンヌ', partName: 'ジャンヌ・', might: 900, wisdom: 500, imageUrl: '/images/jeanne.svg', description: '神のお告げを聞いて立ち上がり、' },
-  { id: 'jeanne_body', type: 'body', originName: 'ジャンヌ', partName: '・ダ・', might: 800, wisdom: 500, imageUrl: '/images/jeanne.svg', description: 'オルレアンを解放した聖女は、', effect: '相手効果無効', effectType: 'cancel_effect' },
-  { id: 'jeanne_left', type: 'left_arm', originName: 'ジャンヌ', partName: '・ルク', might: 800, wisdom: 600, imageUrl: '/images/jeanne.svg', description: 'のちにフランスの守護聖人となった。' },
+  { id: 'jeanne_right', type: 'right_arm', originName: 'ジャンヌ', partName: 'ジャンヌ・', might: 900, wisdom: 500, imageUrl: '/images/jeanne.jpg', description: '神のお告げを聞いて立ち上がり、' },
+  { id: 'jeanne_body', type: 'body', originName: 'ジャンヌ', partName: '・ダ・', might: 800, wisdom: 500, imageUrl: '/images/jeanne.jpg', description: 'オルレアンを解放した聖女は、', effect: '相手効果無効', effectType: 'cancel_effect' },
+  { id: 'jeanne_left', type: 'left_arm', originName: 'ジャンヌ', partName: '・ルク', might: 800, wisdom: 600, imageUrl: '/images/jeanne.jpg', description: 'のちにフランスの守護聖人となった。' },
 
   // 10. レオナルド・ダ・ヴィンチ
   { id: 'davinci_right', type: 'right_arm', originName: 'ダ・ヴィンチ', partName: 'ダ・', might: 300, wisdom: 1100, imageUrl: '/images/davinci.svg', description: 'モナ・リザの微笑みを描き、' },
@@ -55,14 +55,14 @@ export const HERO_CARDS: PartCard[] = [
   { id: 'davinci_left', type: 'left_arm', originName: 'ダ・ヴィンチ', partName: '・チ', might: 300, wisdom: 1000, imageUrl: '/images/davinci.svg', description: '鏡文字で秘密の日記をつづった。' },
 
   // 11. マリー・アントワネット
-  { id: 'antoinette_right', type: 'right_arm', originName: 'アントワネット', partName: 'アントワ・', might: 200, wisdom: 600, imageUrl: '/images/antoinette.svg', description: 'パンがなければお菓子をと囁き、' },
-  { id: 'antoinette_body', type: 'body', originName: 'アントワネット', partName: '・ネッ・', might: 100, wisdom: 700, imageUrl: '/images/antoinette.svg', description: 'ヴェルサイユの薔薇と称された王妃は、', effect: '相手武力-300', effectType: 'might_reduce', effectValue: 300 },
-  { id: 'antoinette_left', type: 'left_arm', originName: 'アントワネット', partName: '・ト', might: 200, wisdom: 500, imageUrl: '/images/antoinette.svg', description: 'ギロチンの露と消えた。' },
+  { id: 'antoinette_right', type: 'right_arm', originName: 'アントワネット', partName: 'アントワ・', might: 200, wisdom: 600, imageUrl: '/images/antoinette.jpg', description: 'パンがなければお菓子をと囁き、' },
+  { id: 'antoinette_body', type: 'body', originName: 'アントワネット', partName: '・ネッ・', might: 100, wisdom: 700, imageUrl: '/images/antoinette.jpg', description: 'ヴェルサイユの薔薇と称された王妃は、', effect: '相手武力-300', effectType: 'might_reduce', effectValue: 300 },
+  { id: 'antoinette_left', type: 'left_arm', originName: 'アントワネット', partName: '・ト', might: 200, wisdom: 500, imageUrl: '/images/antoinette.jpg', description: 'ギロチンの露と消えた。' },
 
   // 12. 卑弥呼
-  { id: 'himiko_right', type: 'right_arm', originName: '卑弥呼', partName: '卑・', might: 100, wisdom: 800, imageUrl: '/images/himiko.svg', description: '鬼道を用いて人々を惑わせ、' },
-  { id: 'himiko_body', type: 'body', originName: '卑弥呼', partName: '・弥・', might: 200, wisdom: 800, imageUrl: '/images/himiko.svg', description: '邪馬台国を治めた謎多き女王は、', effect: '知力+300', effectType: 'wisdom_boost', effectValue: 300 },
-  { id: 'himiko_left', type: 'left_arm', originName: '卑弥呼', partName: '・呼', might: 100, wisdom: 900, imageUrl: '/images/himiko.svg', description: '魏から親魏倭王の金印を授かった。' },
+  { id: 'himiko_right', type: 'right_arm', originName: '卑弥呼', partName: '卑・', might: 100, wisdom: 800, imageUrl: '/images/himiko.jpg', description: '鬼道を用いて人々を惑わせ、' },
+  { id: 'himiko_body', type: 'body', originName: '卑弥呼', partName: '・弥・', might: 200, wisdom: 800, imageUrl: '/images/himiko.jpg', description: '邪馬台国を治めた謎多き女王は、', effect: '知力+300', effectType: 'wisdom_boost', effectValue: 300 },
+  { id: 'himiko_left', type: 'left_arm', originName: '卑弥呼', partName: '・呼', might: 100, wisdom: 900, imageUrl: '/images/himiko.jpg', description: '魏から親魏倭王の金印を授かった。' },
 
   // 13. チンギス・ハン
   { id: 'genghis_right', type: 'right_arm', originName: 'チンギス・ハン', partName: 'チンギス・', might: 1100, wisdom: 400, imageUrl: '/images/genghis.svg', description: '草原の民を束ねて、' },

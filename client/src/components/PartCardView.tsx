@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import type { PartCard } from '../types';
 
 interface PartCardProps {
@@ -46,15 +47,23 @@ const PartCardView: React.FC<PartCardProps> = ({ card, selected, onClick, dimmed
   const formatStat = (val: number) => (card.type === 'equipment' && val >= 0 ? `+${val}` : `${val}`);
 
   return (
-    <div
+    <motion.div
+      layout
+      whileHover={onClick ? { y: -4, scale: 1.04 } : undefined}
+      whileTap={onClick ? { scale: 0.96 } : undefined}
+      animate={{
+        scale: selected ? 1.05 : 1,
+        y: selected ? -4 : 0,
+        opacity: dimmed ? 0.45 : 1,
+      }}
+      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
       onClick={onClick}
       title={card.description}
       className={`
-        relative flex-shrink-0 cursor-pointer rounded-lg overflow-hidden transition-all duration-150
+        relative flex-shrink-0 cursor-pointer rounded-lg overflow-hidden transition-colors duration-150
         border-2 bg-gray-900 select-none
-        ${selected ? 'border-yellow-400 scale-105 shadow-yellow-400/40 shadow-lg ring-2 ring-yellow-400/50' : 'border-gray-600'}
-        ${dimmed ? 'opacity-45' : 'opacity-100'}
-        ${onClick ? 'hover:border-yellow-300 hover:scale-105' : ''}
+        ${selected ? 'border-yellow-400 shadow-yellow-400/40 shadow-lg ring-2 ring-yellow-400/50' : 'border-gray-600'}
+        ${onClick ? 'hover:border-yellow-300' : ''}
         w-28
       `}
     >
@@ -83,7 +92,7 @@ const PartCardView: React.FC<PartCardProps> = ({ card, selected, onClick, dimmed
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };
 
