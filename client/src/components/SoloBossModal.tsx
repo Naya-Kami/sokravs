@@ -160,54 +160,54 @@ const SoloBossModal: React.FC<SoloBossModalProps> = ({ onClose, onCleared }) => 
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
-      <div className="bg-gray-900 border-2 border-amber-500 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-800 bg-gray-950">
+      <div className="brass-panel rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-amber-200/15 bg-black/40">
           <div>
-            <h2 className="text-lg font-black text-amber-400">⚔️ ソロ：日替わり歴史ボス討伐（{dateStr}）</h2>
-            <p className="text-xs text-gray-400">1人用チャレンジ！3体のボスを今の聖杯ルールに合わせて撃破しよう</p>
+            <h2 className="font-display text-lg font-extrabold text-amber-200">ソロ：日替わり歴史ボス討伐（{dateStr}）</h2>
+            <p className="text-xs text-stone-400">1人用チャレンジ！3体のボスを今の聖杯ルールに合わせて撃破しよう</p>
           </div>
-          <button onClick={onClose} className="bg-gray-700 hover:bg-gray-600 text-xs font-bold px-3 py-1.5 rounded-lg">
+          <button onClick={onClose} className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold px-3 py-1.5 rounded-lg">
             閉じる
           </button>
         </div>
 
         <div className="p-4 overflow-y-auto flex-1 flex flex-col gap-3">
           {/* 進行度 & 聖杯 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-800 rounded-xl p-3 border border-yellow-600/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-black/40 rounded-xl p-3 border border-amber-300/35">
             <div>
               <div className="text-xs font-bold text-amber-300">
                 STAGE {stageIdx + 1} / {initialSetup.stages.length} — {stage.stageName}
               </div>
-              <div className="text-sm font-black text-yellow-300 mt-0.5">
-                🏆 聖杯「{stage.grail.name}」：{stage.grail.description}
+              <div className="font-display text-base font-extrabold text-amber-100 mt-0.5">
+                聖杯「{stage.grail.name}」：{stage.grail.description}
               </div>
             </div>
             <button
               onClick={handleReroll}
               disabled={rerollsLeft <= 0 || cleared}
-              className="text-xs font-bold bg-indigo-700 hover:bg-indigo-600 disabled:bg-gray-700 disabled:text-gray-500 px-3 py-1.5 rounded-lg"
+              className="text-xs font-bold bg-stone-800 hover:bg-stone-700 border border-amber-300/35 disabled:opacity-40 text-amber-100 px-3 py-1.5 rounded-lg"
             >
-              🔄 緊急手札入替（残{rerollsLeft}回）
+              緊急手札入替（残{rerollsLeft}回）
             </button>
           </div>
 
           {resultMsg && (
-            <div className={`text-sm font-bold px-4 py-2.5 rounded-xl border ${cleared ? 'bg-emerald-950/70 border-emerald-500 text-emerald-200' : 'bg-gray-800 border-amber-500/60 text-amber-200'}`}>
+            <div className={`text-sm font-bold px-4 py-2.5 rounded-xl border ${cleared ? 'bg-emerald-950/70 border-emerald-400/60 text-emerald-200' : 'bg-black/45 border-amber-400/50 text-amber-200'}`}>
               {resultMsg}
             </div>
           )}
 
           {/* ボス vs 自分のプレビュー */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
-            <ChimeraDisplay chimera={stage.bossChimera} label="👹 立ちはだかるボス" />
+            <ChimeraDisplay chimera={stage.bossChimera} label="立ちはだかるボス" />
             {preview ? (
               <div>
-                <ChimeraDisplay chimera={preview} label="⚡ あなたの編成" highlight showExportActions />
+                <ChimeraDisplay chimera={preview} label="あなたの編成" highlight showExportActions />
                 {tendency && (
                   <div className={`mt-2 text-center text-xs font-black py-1.5 rounded-lg ${
                     tendency.status === 'win'
-                      ? 'bg-emerald-900/60 text-emerald-300 border border-emerald-500/60'
-                      : 'bg-red-950/60 text-red-300 border border-red-600/50'
+                      ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-400/60'
+                      : 'bg-rose-950/70 text-rose-300 border border-rose-500/50'
                   }`}>
                     勝敗予測：{tendency.label}
                   </div>
@@ -215,14 +215,14 @@ const SoloBossModal: React.FC<SoloBossModalProps> = ({ onClose, onCleared }) => 
                 {!cleared && (
                   <button
                     onClick={handleChallenge}
-                    className="w-full mt-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black py-2.5 rounded-xl text-base"
+                    className="btn-gold w-full mt-2 font-black py-2.5 rounded-xl text-base"
                   >
-                    ⚔️ このキメラで挑戦する！
+                    このキメラで挑戦する！
                   </button>
                 )}
               </div>
             ) : (
-              <div className="border-2 border-dashed border-gray-700 rounded-xl p-6 text-center text-sm text-gray-400">
+              <div className="border-2 border-dashed border-amber-300/30 bg-black/25 rounded-2xl p-6 text-center text-sm text-stone-300">
                 下の手札から「右腕」「胴体」「左腕」（＋任意で装備）を選んでボスに挑もう！
               </div>
             )}
