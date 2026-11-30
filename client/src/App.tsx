@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Check, Eye, LogOut, Music, Plus, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import { socket, connectSocket, isLocalDemoMode } from './lib/socket';
 import { initDiscordActivity } from './lib/discord';
 import { soundManager } from './lib/sound';
@@ -29,6 +30,7 @@ import GameBoard from './components/GameBoard';
 import ToastContainer, { type ToastItem } from './components/ToastContainer';
 import SoloBossModal from './components/SoloBossModal';
 import EncyclopediaModal from './components/EncyclopediaModal';
+import GameIcon from './components/GameIcon';
 
 const TOKEN_STORAGE_KEY = 'socratesla_player_token';
 const SESSION_STORAGE_KEY = 'socratesla_session';
@@ -94,7 +96,7 @@ function clearSession() {
 }
 
 // -------------------------------------------------------
-// スタート画面（モード選択・公開ロビー・ソロ・図鑑）
+// タイトル画面（木製ゲーム盤＋二面見開き魔導書・集会所台帳）
 // -------------------------------------------------------
 function StartScreen({
   initialName,
@@ -129,220 +131,336 @@ function StartScreen({
   const safeRoom = roomId.trim() || 'room-1';
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center p-4">
-      <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div className="min-h-screen tabletop-wood text-[#efe4ce] flex flex-col justify-between p-3 sm:p-6">
+      <div className="max-w-5xl w-full mx-auto my-auto space-y-4">
+        {/* 上部紋章ヘッダー＋三連キメラ実例プレビュー */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="lg:col-span-7 bg-gray-800 rounded-2xl p-6 border-4 border-yellow-600 shadow-2xl"
+          className="baize-mat kenney-frame-ornate p-4 sm:p-6 text-center relative overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            {isDiscord ? (
-              <span className="inline-block text-xs font-bold bg-indigo-900/80 border border-indigo-500 text-indigo-200 px-3 py-0.5 rounded-full">
-                Discord Activity
-              </span>
-            ) : (
-              <span className="inline-block text-xs font-bold bg-amber-950/80 border border-amber-500/60 text-amber-200 px-2.5 py-0.5 rounded-full">
-                🏅 {profile.activeTitle}
-              </span>
-            )}
-            <div className="flex gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 bg-[#1b130c]/85 border border-[#8c6b32] text-[#ebd089] px-3 py-1 rounded-[3px] font-serif-jp font-bold">
+              <GameIcon name="laurel" className="w-3.5 h-3.5" />
+              <span>{isDiscord ? 'Discord Activity 接続' : `称号：${profile.activeTitle}`}</span>
+            </span>
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onOpenSolo}
-                className="text-xs font-bold bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1 rounded-lg"
+                className="btn-wood text-xs font-serif-jp font-bold px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5"
               >
-                ⚔️ ソロ討伐
+                <GameIcon name="helm" className="w-3.5 h-3.5 text-[#ebd089]" />
+                <span>日替わり討伐戦</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenEncyclopedia}
-                className="text-xs font-bold bg-purple-700 hover:bg-purple-600 text-white px-3 py-1 rounded-lg"
+                className="btn-wood text-xs font-serif-jp font-bold px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5"
               >
-                📖 図鑑・戦績
+                <GameIcon name="quill" className="w-3.5 h-3.5 text-[#ebd089]" />
+                <span>偉人図鑑・戦績</span>
               </button>
             </div>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black text-center text-yellow-400 mb-1">
-            キメラ偉人バトル
-          </h1>
-          <p className="text-center text-gray-300 text-xs sm:text-sm mb-5">
-            歴史上の偉人を合体させろ！ラグ対策・CPU対戦・新ルール搭載版
-          </p>
-
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-gray-300 text-xs font-bold block mb-1">プレイヤー名</label>
-                <input
-                  className="w-full bg-gray-700 text-white rounded-lg p-2.5 border border-gray-600 focus:border-yellow-500 focus:outline-none text-sm"
-                  value={playerName}
-                  onChange={e => setPlayerName(e.target.value)}
-                  placeholder="名前を入力"
-                />
+          {/* タイトル銘板＆実例三連カード */}
+          <div className="flex flex-col md:flex-row items-center justify-center gap-5 md:gap-8 py-1">
+            {/* ミニ三連合体見本（織田・テ・イン） */}
+            <div className="hidden sm:flex flex-col items-center shrink-0">
+              <div className="parchment-card rounded-[2px] px-2.5 py-0.5 mb-1 border border-[#8f6e3d] text-[11px] font-brush text-[#1d1208]">
+                織田・テ・イン
               </div>
-              <div>
-                <label className="text-gray-300 text-xs font-bold block mb-1">ルームID（合言葉）</label>
-                <input
-                  className="w-full bg-gray-700 text-white rounded-lg p-2.5 border border-gray-600 focus:border-yellow-500 focus:outline-none text-sm"
-                  value={roomId}
-                  onChange={e => setRoomId(e.target.value)}
-                  placeholder="例: room-1"
+              <div className="inline-flex border-2 border-[#c8a256] bg-[#0e0906] shadow-[0_8px_18px_rgba(0,0,0,0.75)] rounded-[2px] overflow-hidden">
+                <div
+                  className="w-[52px] h-[80px] border-r border-[#c8a256]/40"
+                  style={{
+                    backgroundImage: `url(${resolveAssetUrl('/images/nobunaga_base_1787219462694.jpg')})`,
+                    backgroundSize: '300% 100%',
+                    backgroundPosition: 'left center',
+                  }}
                 />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-gray-300 text-xs font-bold block mb-1">対戦ルールモード</label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {([
-                  { id: 'chaos', title: '🔥 カオスDX', desc: 'コンボ・因縁・変異聖杯' },
-                  { id: 'standard', title: '⚔️ スタンダード', desc: '公式ルール準拠' },
-                  { id: 'simultaneous', title: '⚡ 同時スピード', desc: '待ちゼロ一斉オープン' },
-                ] as const).map(opt => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      soundManager.playSelect();
-                      setMode(opt.id);
-                    }}
-                    className={`p-2 rounded-xl border text-left transition-colors ${
-                      mode === opt.id
-                        ? 'bg-yellow-500/20 border-yellow-400 text-yellow-200'
-                        : 'bg-gray-900/70 border-gray-700 text-gray-300 hover:border-gray-500'
-                    }`}
-                  >
-                    <div className="text-xs font-black whitespace-nowrap">{opt.title}</div>
-                    <div className="text-[10px] text-gray-400 mt-0.5">{opt.desc}</div>
-                  </button>
-                ))}
+                <div
+                  className="w-[52px] h-[80px] border-r border-[#c8a256]/40"
+                  style={{
+                    backgroundImage: `url(${resolveAssetUrl('/images/socrates_base_1787219326006.jpg')})`,
+                    backgroundSize: '300% 100%',
+                    backgroundPosition: 'center center',
+                  }}
+                />
+                <div
+                  className="w-[52px] h-[80px]"
+                  style={{
+                    backgroundImage: `url(${resolveAssetUrl('/images/einstein_base_1787219483254.jpg')})`,
+                    backgroundSize: '300% 100%',
+                    backgroundPosition: 'right center',
+                  }}
+                />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-900/60 rounded-xl p-2.5 border border-gray-700">
-              <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isPublic}
-                  onChange={e => setIsPublic(e.target.checked)}
-                />
-                <span className="font-bold text-gray-200">🌐 公開ロビーに表示する</span>
-              </label>
-              {isPublic && (
-                <input
-                  value={roomName}
-                  onChange={e => setRoomName(e.target.value)}
-                  placeholder="公開部屋名（任意）"
-                  maxLength={28}
-                  className="bg-gray-800 border border-gray-600 rounded px-2 py-1 text-xs text-white w-full sm:w-44 focus:outline-none"
-                />
+            <div className="text-center md:text-left max-w-lg">
+              <div className="text-[11px] tracking-[0.28em] text-[#d6ba78] font-serif-jp mb-1">
+                偉人錬成テーブルトップカードゲーム
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-brush text-[#f5e6c4] tracking-wider drop-shadow-[0_3px_8px_rgba(0,0,0,0.85)]">
+                キメラ偉人バトル
+              </h1>
+              <div className="kenney-divider-gold my-2 md:mx-0 mx-auto" />
+              <p className="text-xs sm:text-sm font-serif-jp text-[#d8e2da] leading-relaxed">
+                バラバラになった偉人の「右腕・胴体・左腕」を繋ぎ合わせ、聖杯の掟に従い全召喚士を打ち破れ。
+              </p>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* 下段：左（着席・卓作成フォーム） ／ 右（集会所台帳：公開卓一覧・試遊案内） */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.04 }}
+            className="lg:col-span-7 wood-panel kenney-frame-gold p-5 flex flex-col justify-between"
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#5c4424] pb-2">
+                <h2 className="font-serif-jp font-extrabold text-base text-[#ebd089] flex items-center gap-2 whitespace-nowrap">
+                  <GameIcon name="seal" className="w-4 h-4 text-[#c94a38]" />
+                  <span>対局卓へ着席する</span>
+                </h2>
+                <span className="text-[11px] text-[#baa684] font-serif-jp">2〜4人用（自動人形対戦対応）</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="player-name-input" className="text-[#d6c5a5] text-xs font-serif-jp font-bold block mb-1">
+                    召喚士名
+                  </label>
+                  <input
+                    id="player-name-input"
+                    className="w-full input-antique rounded-[3px] px-3 py-2 text-sm"
+                    value={playerName}
+                    onChange={e => setPlayerName(e.target.value)}
+                    placeholder="名前を入力"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="room-id-input" className="text-[#d6c5a5] text-xs font-serif-jp font-bold block mb-1">
+                    卓の合言葉（ルームID）
+                  </label>
+                  <input
+                    id="room-id-input"
+                    className="w-full input-antique rounded-[3px] px-3 py-2 text-sm font-mono"
+                    value={roomId}
+                    onChange={e => setRoomId(e.target.value)}
+                    placeholder="例: room-1"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[#d6c5a5] text-xs font-serif-jp font-bold block mb-1.5">
+                  対局規定（ルール選択）
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'chaos', icon: 'grail' as const, title: 'カオスDX', desc: '歴史コンボ・因縁・変異聖杯' },
+                      { id: 'standard', icon: 'swords' as const, title: '公式準拠', desc: '基本の勝ち抜き聖杯戦' },
+                      { id: 'simultaneous', icon: 'hourglass' as const, title: '同時スピード', desc: '全員一斉召喚バトル' },
+                    ] as const
+                  ).map(opt => {
+                    const active = mode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          soundManager.playSelect();
+                          setMode(opt.id);
+                        }}
+                        className={`p-2.5 rounded-[4px] border text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'parchment-card border-2 border-[#ebd089] text-[#1d1208]'
+                            : 'bg-[#160f0a] border-[#523d22] text-[#d6c5a5] hover:border-[#9e7a38]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-serif-jp font-extrabold">
+                          <GameIcon
+                            name={opt.icon}
+                            className={`w-3.5 h-3.5 ${active ? 'text-[#7c221a]' : 'text-[#c8a256]'}`}
+                          />
+                          <span>{opt.title}</span>
+                        </div>
+                        <div className={`text-[10px] mt-1 ${active ? 'text-[#4f3a22]' : 'text-[#9e8e76]'}`}>
+                          {opt.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {!isLocalDemoMode && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#160f0a] rounded-[3px] px-3 py-2 border border-[#4a361e]">
+                  <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={e => setIsPublic(e.target.checked)}
+                    />
+                    <span className="font-serif-jp font-bold text-[#e6d6b8]">集会所の公開卓一覧に掲示する</span>
+                  </label>
+                  {isPublic && (
+                    <input
+                      value={roomName}
+                      onChange={e => setRoomName(e.target.value)}
+                      placeholder="卓の看板名（任意）"
+                      maxLength={28}
+                      className="input-antique rounded-[3px] px-2.5 py-1 text-xs w-full sm:w-48"
+                    />
+                  )}
+                </div>
               )}
             </div>
 
-            <button
-              onClick={() => onStart({ name: safeName, room: safeRoom, mode, isPublic, roomName })}
-              className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-xl text-xl mt-1 transition-colors"
-            >
-              入室する！（CPU対戦も可）
-            </button>
-          </div>
-          <p className="text-center text-gray-400 text-[11px] mt-3">
-            待合室から🤖CPUを追加して1人でもすぐ対戦できます
-          </p>
-        </motion.div>
-
-        {/* 公開ロビー一覧 / テストプレイ案内 */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="lg:col-span-5 bg-gray-800 rounded-2xl p-5 border-2 border-blue-600/70 shadow-xl"
-        >
-          {isLocalDemoMode ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm sm:text-base font-black text-emerald-300">🧪 GitHub Pages テストプレイ版</h2>
-                <span className="text-[10px] font-bold bg-emerald-900/70 border border-emerald-500/60 text-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
-                  サーバー不要
-                </span>
-              </div>
-              <div className="bg-gray-900/80 rounded-xl p-3.5 text-xs text-gray-300 space-y-2 leading-relaxed border border-gray-700">
-                <p>
-                  ブラウザ内エンジンで動作しているため、このまま <b>CPU対戦（2〜4人）</b> と <b>ソロ日替わりボス討伐</b> をすぐテストプレイできます！
-                </p>
-                <ul className="list-disc pl-4 space-y-1 text-[11px] text-gray-300">
-                  <li>「入室する！」を押すと自動で <b>🤖剛腕AI</b> が待機済み。最大3体までCPU追加して4人戦も可能</li>
-                  <li><b>カオスDX</b>（歴史コンボ・因縁・変則聖杯・聖杯変異）や <b>同時スピード戦</b> も全対応</li>
-                  <li>覆面ブラフ召喚・聖杯書き換え・現地調達・カードPNG保存・口上読み上げもそのまま体験可能</li>
-                </ul>
-                <p className="text-[10px] text-gray-400 pt-1 border-t border-gray-800">
-                  ※ 人間同士のオンライン対戦は Node.js サーバー（server/）を起動して接続すると有効になります。
-                </p>
-              </div>
+            <div className="pt-4">
+              <button
+                id="enter-room-button"
+                type="button"
+                onClick={() => onStart({ name: safeName, room: safeRoom, mode, isPublic, roomName })}
+                className="w-full btn-brass font-serif-jp font-extrabold py-3 rounded-[4px] text-lg tracking-wider inline-flex items-center justify-center gap-2"
+              >
+                <GameIcon name="grail" className="w-5 h-5" />
+                <span>卓へ入室する</span>
+              </button>
+              <p className="text-center text-[#9e8e76] text-[11px] font-serif-jp mt-2">
+                待合席にて自動人形（CPU）を加えれば、お一人でもすぐに対局できます
+              </p>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-black text-blue-300">🌐 公開ロビー一覧</h2>
-                <button
-                  type="button"
-                  onClick={onRefreshRooms}
-                  className="text-xs bg-gray-700 hover:bg-gray-600 text-gray-200 px-2.5 py-1 rounded-lg font-bold"
-                >
-                  🔄 更新
-                </button>
-              </div>
+          </motion.div>
 
-              {publicRooms.length === 0 ? (
-                <div className="bg-gray-900/70 rounded-xl p-6 text-center text-xs text-gray-400">
-                  現在公開中のルームはありません。<br />左のフォームから部屋を作成するとここに表示されます！
+          {/* 右：羊皮紙「召喚士集会所」台帳 */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 }}
+            className="lg:col-span-5 parchment-panel kenney-frame-sepia p-5 flex flex-col justify-between"
+          >
+            {isLocalDemoMode ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-[#9e7d4b] pb-2">
+                  <h2 className="font-serif-jp font-extrabold text-base text-[#21160d] flex items-center gap-1.5">
+                    <GameIcon name="scroll" className="w-4 h-4 text-[#6e4920]" />
+                    <span>試遊卓のご案内</span>
+                  </h2>
+                  <span className="text-[10px] font-bold bg-[#382713] text-[#f2dfae] px-2 py-0.5 rounded-[2px]">
+                    ブラウザ単体動作
+                  </span>
                 </div>
-              ) : (
-                <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {publicRooms.map(r => (
-                    <div key={r.roomId} className="bg-gray-900/90 border border-gray-700 rounded-xl p-3 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm font-black text-white truncate">{r.roomName}</div>
-                        <div className="text-[11px] text-gray-400 flex gap-2 mt-0.5">
-                          <span>{r.mode}</span>
-                          <span>👥 {r.playerCount}/{r.maxPlayers}</span>
-                          <span>{r.phase === 'waiting' ? '⏳ 募集中' : '⚔️ 対戦中'}</span>
+                <div className="text-xs font-serif-jp text-[#2b1d11] space-y-2.5 leading-relaxed">
+                  <p>
+                    現在はブラウザ内エンジンで動作しているため、通信サーバー不要で<b>自動人形との2〜4人対局</b>および<b>日替わり討伐戦</b>をそのまま遊べます。
+                  </p>
+                  <div className="bg-[#e4d1ab]/75 border border-[#a88954] rounded-[3px] p-3 space-y-1.5 text-[11px]">
+                    <div>・入室すると自動で対局相手が着席済みの状態で始まります（最大4人まで追加可）</div>
+                    <div>・カオスDX（歴史シナジー・因縁・聖杯変異）や同時スピード戦もすべて体験可能</div>
+                    <div>・召喚したキメラは図鑑への記録や版画風PNGカード保存に対応</div>
+                  </div>
+                  <p className="text-[10px] text-[#5c4630]">
+                    ※友人同士での通信対戦を行う場合はバックエンドサーバー（server/）を起動して接続してください。
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col">
+                <div className="flex items-center justify-between border-b border-[#9e7d4b] pb-2 mb-3">
+                  <h2 className="font-serif-jp font-extrabold text-base text-[#21160d] flex items-center gap-1.5">
+                    <GameIcon name="scroll" className="w-4 h-4 text-[#6e4920]" />
+                    <span>召喚士集会所（公開卓）</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={onRefreshRooms}
+                    className="btn-wood text-[11px] px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>更新</span>
+                  </button>
+                </div>
+
+                {publicRooms.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center text-center text-xs font-serif-jp text-[#5c4630] py-8 px-4 border border-dashed border-[#a88954] rounded-[3px]">
+                    現在開かれている公開卓はありません。
+                    <br />
+                    左の帳面から新しい卓を立てるとここに掲示されます。
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {publicRooms.map(r => (
+                      <div
+                        key={r.roomId}
+                        className="bg-[#f8efe0]/80 border border-[#9e7d4b] rounded-[3px] p-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-serif-jp font-extrabold text-[#1d1208] truncate">
+                            {r.roomName}
+                          </div>
+                          <div className="text-[11px] text-[#5c4630] flex gap-2.5 mt-0.5">
+                            <span>{r.mode === 'chaos' ? 'カオスDX' : r.mode === 'simultaneous' ? '同時戦' : '公式準拠'}</span>
+                            <span className="font-num">
+                              {r.playerCount}/{r.maxPlayers}名
+                            </span>
+                            <span>{r.phase === 'waiting' ? '募集中' : '対局中'}</span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex gap-1.5 flex-shrink-0">
-                        {r.phase === 'waiting' && r.playerCount < r.maxPlayers && (
+                        <div className="flex gap-1.5 shrink-0">
+                          {r.phase === 'waiting' && r.playerCount < r.maxPlayers && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onStart({
+                                  name: safeName,
+                                  room: r.roomId,
+                                  mode: r.mode,
+                                  isPublic: true,
+                                  roomName: r.roomName,
+                                })
+                              }
+                              className="btn-brass text-xs font-bold px-2.5 py-1 rounded-[3px]"
+                            >
+                              着席
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => onStart({ name: safeName, room: r.roomId, mode: r.mode, isPublic: true, roomName: r.roomName })}
-                            className="text-xs bg-yellow-500 hover:bg-yellow-400 text-black font-black px-2.5 py-1.5 rounded-lg"
+                            onClick={() => onSpectate(safeName, r.roomId)}
+                            className="btn-wood text-xs font-bold px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1"
                           >
-                            参加
+                            <Eye className="w-3 h-3" />
+                            <span>観戦</span>
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onSpectate(safeName, r.roomId)}
-                          className="text-xs bg-cyan-800 hover:bg-cyan-700 text-cyan-100 font-bold px-2.5 py-1.5 rounded-lg"
-                        >
-                          👁️ 観戦
-                        </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-3 mt-3 border-t border-[#bfa477] text-[10px] text-[#5c4630] text-center">
+              UI Borders: Kenney (CC0) · Ribbons: Free Game UI Assets (CC0) · Icons: Game-icons.net (CC BY 3.0)
+            </div>
+          </motion.div>
+        </div>
       </div>
     </div>
   );
 }
 
 // -------------------------------------------------------
-// 待合室画面（CPU追加・カスタムカード作成対応）
+// 待合席画面（4席対局卓・自動人形召喚・特注パーツ鍛造）
 // -------------------------------------------------------
 function WaitingRoom({
   gameState,
@@ -390,6 +508,7 @@ function WaitingRoom({
 
   const me = gameState.players.find(p => p.id === myId);
   const winTarget = gameState.players.length <= 2 ? 3 : 2;
+  const seatLabels = ['第一席', '第二席', '第三席', '第四席'];
 
   const handleSubmitCustom = () => {
     if (!cOrigin.trim() || !cPartName.trim() || !cDesc.trim()) return;
@@ -408,142 +527,180 @@ function WaitingRoom({
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center p-4">
+    <div className="min-h-screen tabletop-wood text-[#efe4ce] flex items-center justify-center p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-gray-800 rounded-2xl p-6 sm:p-8 border-4 border-blue-600 max-w-lg w-full shadow-2xl"
+        className="wood-panel kenney-frame-ornate p-5 sm:p-7 max-w-2xl w-full"
       >
-        <div className="flex items-center justify-between mb-2">
-          {isDiscord ? (
-            <span className="text-[11px] font-bold bg-indigo-900/80 border border-indigo-500 text-indigo-200 px-2.5 py-0.5 rounded-full">
-              Discord Activity 連携中
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#5c4424]">
+          <span className="text-xs font-serif-jp font-bold text-[#ebd089] flex items-center gap-1.5">
+            <GameIcon name="grail" className="w-4 h-4" />
+            <span>
+              {isDiscord
+                ? 'Discord Activity 対局卓'
+                : `規定：${gameState.mode === 'chaos' ? 'カオスDX' : gameState.mode === 'simultaneous' ? '同時スピード' : '公式準拠'}`}
             </span>
-          ) : (
-            <span className="text-[11px] font-bold bg-indigo-900/70 text-indigo-200 px-2.5 py-0.5 rounded-full">
-              モード: {gameState.mode === 'chaos' ? '🔥 カオスDX' : gameState.mode === 'simultaneous' ? '⚡ 同時スピード' : '⚔️ スタンダード'}
-            </span>
-          )}
+          </span>
+
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={onToggleSeMute}
-              className={`text-xs px-2 py-1 rounded ${seMuted ? 'bg-gray-700 text-gray-400' : 'bg-emerald-900/70 text-emerald-200'}`}
+              className={`btn-wood text-xs px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 ${seMuted ? 'opacity-55' : 'text-[#ebd089]'}`}
             >
-              {seMuted ? '🔇 SE' : '🔊 SE'}
+              {seMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>効果音</span>
             </button>
             <button
+              type="button"
               onClick={onToggleBgm}
-              className={`text-xs px-2 py-1 rounded ${bgmEnabled ? 'bg-indigo-800 text-indigo-100' : 'bg-gray-700 text-gray-400'}`}
+              className={`btn-wood text-xs px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 ${bgmEnabled ? 'text-[#ebd089]' : 'opacity-55'}`}
             >
-              🎵 BGM
+              <Music className="w-3.5 h-3.5" />
+              <span>音楽</span>
             </button>
           </div>
         </div>
 
-        <h2 className="text-2xl font-black text-center text-blue-400 mb-1">
-          ルーム: {gameState.roomName || gameState.roomId}
-        </h2>
-        <p className="text-center text-gray-300 text-xs mb-1">
-          ID: {gameState.roomId} / {gameState.players.length}/4人参加中
-          {(gameState.customCardsCount ?? 0) > 0 && ` / ⭐自作パーツ ${gameState.customCardsCount}枚`}
-        </p>
-        <p className="text-center text-yellow-400 text-xs mb-4">
-          勝利条件: 先に {winTarget}体 殿堂入りで優勝
-        </p>
-
-        <div className="flex flex-col gap-2 mb-4">
-          {gameState.players.map(p => (
-            <div key={p.id} className="flex justify-between items-center bg-gray-700 p-3 rounded-lg gap-2">
-              <span className="font-bold flex items-center gap-2 min-w-0">
-                {p.avatarUrl && (
-                  <img
-                    src={p.avatarUrl}
-                    alt={p.name}
-                    className="w-6 h-6 rounded-full object-cover border border-gray-500 flex-shrink-0"
-                  />
-                )}
-                <span className="truncate">{p.name}</span>
-                {p.id === myId ? <span className="text-yellow-300 text-xs flex-shrink-0">(あなた)</span> : null}
-              </span>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={p.ready ? 'text-green-400 text-xs font-bold' : 'text-gray-400 text-xs'}>
-                  {p.ready ? '✅ 準備完了' : '⏳ 待機中'}
-                </span>
-                {p.isBot && (
-                  <button
-                    onClick={() => onRemoveBot(p.id)}
-                    className="text-[10px] bg-red-900/70 hover:bg-red-800 text-red-200 px-1.5 py-0.5 rounded"
-                  >
-                    外す
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="text-center mb-4">
+          <h2 className="text-2xl font-brush text-[#f5e6c4]">
+            対局卓：{gameState.roomName || gameState.roomId}
+          </h2>
+          <p className="text-xs text-[#c7b392] mt-1 font-serif-jp">
+            合言葉 <span className="font-mono text-[#ebd089]">{gameState.roomId}</span> ／ 着席{' '}
+            <b className="font-num">{gameState.players.length}/4</b>名 ／ 先に{' '}
+            <b className="text-[#ebd089]">{winTarget}体</b> 殿堂入りで優勝
+            {(gameState.customCardsCount ?? 0) > 0 && ` ／ 特注カード ${gameState.customCardsCount}枚投入済`}
+          </p>
         </div>
 
-        {/* CPU追加 & 自作カード追加（観戦者には非表示） */}
-        {!gameState.isSpectator && (
-        <div className="bg-gray-900/70 rounded-xl p-3 mb-4 border border-gray-700 space-y-2">
-          {gameState.players.length < 4 && (
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="text-xs font-bold text-gray-300">🤖 CPUを追加:</span>
-              <div className="flex gap-1.5">
-                <button
-                  onClick={() => onAddBot('brawn')}
-                  className="text-[11px] bg-red-800/80 hover:bg-red-700 text-red-100 font-bold px-2.5 py-1 rounded-lg"
+        {/* 4席の席次グリッド */}
+        <div className="baize-mat rounded-[5px] p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {seatLabels.map((seatTitle, idx) => {
+            const p = gameState.players[idx];
+            if (p) {
+              return (
+                <div
+                  key={p.id}
+                  className="parchment-card rounded-[4px] p-3 border border-[#8f6e3d] flex items-center justify-between gap-2"
                 >
-                  +剛腕AI
-                </button>
-                <button
-                  onClick={() => onAddBot('wisdom')}
-                  className="text-[11px] bg-blue-800/80 hover:bg-blue-700 text-blue-100 font-bold px-2.5 py-1 rounded-lg"
-                >
-                  +知略AI
-                </button>
-                <button
-                  onClick={() => onAddBot('chaos')}
-                  className="text-[11px] bg-purple-800/80 hover:bg-purple-700 text-purple-100 font-bold px-2.5 py-1 rounded-lg"
-                >
-                  +カオスAI
-                </button>
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-[#6e5638] font-serif-jp font-bold">{seatTitle}</div>
+                    <div className="font-serif-jp font-extrabold text-sm text-[#1d1208] flex items-center gap-1.5 mt-0.5">
+                      {p.avatarUrl && (
+                        <img
+                          src={p.avatarUrl}
+                          alt={p.name}
+                          className="w-5 h-5 rounded-full object-cover border border-[#7c5d27]"
+                        />
+                      )}
+                      <span className="truncate">{p.name}</span>
+                      {p.id === myId && <span className="text-[10px] text-[#78221a] shrink-0">（あなた）</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {p.ready ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#7c221a] text-[#fbf2e1] px-2 py-0.5 rounded-[2px]">
+                        <GameIcon name="seal" className="w-3 h-3" />
+                        <span>準備完了</span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[#6e5638] font-serif-jp">支度中</span>
+                    )}
+                    {p.isBot && !gameState.isSpectator && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveBot(p.id)}
+                        className="btn-wood text-[10px] px-2 py-0.5 rounded-[2px]"
+                      >
+                        離席
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div
+                key={seatTitle}
+                className="rounded-[4px] p-3 border border-dashed border-[#c8a256]/40 bg-[#0d1912]/55 flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between text-xs text-[#9fb0a3] font-serif-jp">
+                  <span>{seatTitle}</span>
+                  <span>空席</span>
+                </div>
+                {!gameState.isSpectator && idx === gameState.players.length ? (
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onAddBot('brawn')}
+                      className="btn-wood text-[10px] font-bold px-2 py-1 rounded-[2px] inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3 text-[#df6859]" />
+                      <span>剛腕人形</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAddBot('wisdom')}
+                      className="btn-wood text-[10px] font-bold px-2 py-1 rounded-[2px] inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3 text-[#6fa8dc]" />
+                      <span>知略人形</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAddBot('chaos')}
+                      className="btn-wood text-[10px] font-bold px-2 py-1 rounded-[2px] inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3 text-[#ebd089]" />
+                      <span>混沌人形</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-[#6c7d70] font-serif-jp">召喚士の入室を待っています</div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })}
+        </div>
 
-          <div>
+        {/* 特注パーツ鍛造フォーム */}
+        {!gameState.isSpectator && (
+          <div className="mb-4">
             <button
               type="button"
               onClick={() => setShowCustomForm(v => !v)}
-              className="text-xs font-bold text-pink-300 hover:text-pink-200 underline"
+              className="text-xs font-serif-jp font-bold text-[#d8b76c] hover:text-[#f5ebd6] underline cursor-pointer inline-flex items-center gap-1.5"
             >
-              {showCustomForm ? '▲ 自作パーツ作成を閉じる' : '✨ 身内ネタ・オリジナルパーツを山札に混ぜる'}
+              <GameIcon name="quill" className="w-3.5 h-3.5" />
+              <span>{showCustomForm ? '特注パーツ鍛造帳を閉じる' : 'オリジナル部位カードを山札へ鍛造投入する'}</span>
             </button>
             {showCustomForm && (
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div className="mt-2 parchment-panel rounded-[4px] p-3 grid grid-cols-2 gap-2 text-xs">
                 <select
                   value={cType}
                   onChange={e => setCType(e.target.value as PartCard['type'])}
-                  className="bg-gray-800 border border-gray-600 rounded p-1.5 text-white"
+                  className="input-parchment rounded-[3px] p-1.5 font-bold"
                 >
-                  <option value="right_arm">右腕パーツ</option>
-                  <option value="body">胴体パーツ</option>
-                  <option value="left_arm">左腕パーツ</option>
+                  <option value="right_arm">◁ 右腕パーツ</option>
+                  <option value="body">◇ 胴体パーツ</option>
+                  <option value="left_arm">▷ 左腕パーツ</option>
                 </select>
                 <input
                   value={cOrigin}
                   onChange={e => setCOrigin(e.target.value)}
-                  placeholder="元ネタ名（例: 部長）"
-                  className="bg-gray-800 border border-gray-600 rounded p-1.5 text-white"
+                  placeholder="人物名（例: 部長）"
+                  className="input-parchment rounded-[3px] p-1.5"
                 />
                 <input
                   value={cPartName}
                   onChange={e => setCPartName(e.target.value)}
-                  placeholder="部位名（例: ・部・）"
-                  className="bg-gray-800 border border-gray-600 rounded p-1.5 text-white col-span-2"
+                  placeholder="接続部位名（例: ・部・）"
+                  className="input-parchment rounded-[3px] p-1.5 col-span-2"
                 />
-                <label className="flex items-center gap-1 text-red-300">
-                  ⚔️武力:
+                <label className="flex items-center gap-1.5 font-bold text-[#7c221a]">
+                  <span>武力:</span>
                   <input
                     type="number"
                     min={0}
@@ -551,11 +708,11 @@ function WaitingRoom({
                     step={100}
                     value={cMight}
                     onChange={e => setCMight(Number(e.target.value))}
-                    className="bg-gray-800 border border-gray-600 rounded p-1 w-20 text-white"
+                    className="input-parchment rounded-[3px] p-1 w-20 font-num"
                   />
                 </label>
-                <label className="flex items-center gap-1 text-blue-300">
-                  🧠知力:
+                <label className="flex items-center gap-1.5 font-bold text-[#1c4469]">
+                  <span>知力:</span>
                   <input
                     type="number"
                     min={0}
@@ -563,58 +720,64 @@ function WaitingRoom({
                     step={100}
                     value={cWisdom}
                     onChange={e => setCWisdom(Number(e.target.value))}
-                    className="bg-gray-800 border border-gray-600 rounded p-1 w-20 text-white"
+                    className="input-parchment rounded-[3px] p-1 w-20 font-num"
                   />
                 </label>
                 <input
                   value={cDesc}
                   onChange={e => setCDesc(e.target.value)}
-                  placeholder="解説文断片（例: 徹夜明けにコーヒーを飲み干し、）"
-                  className="bg-gray-800 border border-gray-600 rounded p-1.5 text-white col-span-2"
+                  placeholder="解説文の断片（例: 徹夜明けに珈琲を飲み干し、）"
+                  className="input-parchment rounded-[3px] p-1.5 col-span-2"
                 />
                 <button
                   type="button"
                   onClick={handleSubmitCustom}
-                  className="col-span-2 bg-pink-600 hover:bg-pink-500 text-white font-bold py-1.5 rounded-lg"
+                  className="col-span-2 btn-crimson font-serif-jp font-bold py-1.5 rounded-[3px]"
                 >
-                  山札に追加する！
+                  この部位カードを山札に加える
                 </button>
               </div>
             )}
           </div>
-        </div>
         )}
 
+        {/* 準備完了 / 退室アクション */}
         <div className="flex flex-col gap-2">
           {gameState.isSpectator ? (
-            <p className="text-center text-cyan-300 font-bold py-2 text-sm bg-cyan-950/50 border border-cyan-700/60 rounded-xl">
-              👁️ 観戦待機中 — 参加者の準備完了を待っています...
+            <p className="text-center text-[#d2e7f5] font-serif-jp font-bold py-2.5 text-sm bg-[#162733] border border-[#4c7591] rounded-[4px]">
+              観戦席にて開局を待っています…
             </p>
           ) : !me?.ready ? (
             <button
+              type="button"
               onClick={onReady}
-              className="w-full bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl text-xl transition-colors"
+              className="w-full btn-brass font-serif-jp font-extrabold py-3 rounded-[4px] text-lg inline-flex items-center justify-center gap-2"
             >
-              準備完了！
+              <GameIcon name="seal" className="w-5 h-5 text-[#7c221a]" />
+              <span>準備完了（封蝋を押す）</span>
             </button>
           ) : (
             <>
-              <p className="text-center text-green-400 font-bold py-1 text-sm">
-                全員の準備完了を待っています...
+              <p className="text-center text-[#ebd089] font-serif-jp font-bold py-1 text-sm inline-flex items-center justify-center gap-1.5">
+                <Check className="w-4 h-4" />
+                <span>全召喚士の準備完了を待っています…</span>
               </p>
               <button
+                type="button"
                 onClick={onUnready}
-                className="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2 rounded-xl text-sm transition-colors"
+                className="w-full btn-wood font-bold py-2 rounded-[4px] text-xs"
               >
-                準備を解除する
+                準備完了を取り消す
               </button>
             </>
           )}
           <button
+            type="button"
             onClick={onLeave}
-            className="w-full bg-transparent hover:bg-gray-700/60 text-gray-400 hover:text-gray-200 font-bold py-2 rounded-xl text-xs transition-colors border border-gray-700 mt-1"
+            className="w-full btn-wood font-bold py-2 rounded-[4px] text-xs text-[#cbb894] inline-flex items-center justify-center gap-1.5"
           >
-            {gameState.isSpectator ? '観戦をやめて戻る' : 'ルームから退出する'}
+            <LogOut className="w-3.5 h-3.5" />
+            <span>{gameState.isSpectator ? '観戦をやめて戻る' : '卓から退席する'}</span>
           </button>
         </div>
       </motion.div>
@@ -1143,10 +1306,10 @@ function App() {
       )}
 
       {initializing ? (
-        <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center gap-3 p-4">
-          <div className="w-8 h-8 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-300 text-sm font-bold">
-            {isDiscord ? 'Discord Activity を初期化中...' : 'セッションを確認・サーバーへ接続中...'}
+        <div className="min-h-screen tabletop-wood text-[#efe4ce] flex flex-col items-center justify-center gap-3 p-4">
+          <div className="w-8 h-8 border-2 border-[#ebd089] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[#d6c5a5] text-sm font-serif-jp font-bold">
+            {isDiscord ? 'Discord Activity を初期化中…' : '対局卓を準備しています…'}
           </p>
         </div>
       ) : screen === 'start' ? (
@@ -1183,59 +1346,62 @@ function App() {
           onLeave={handleLeaveRoom}
         />
       ) : !gameState ? (
-        <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
-          <p className="text-gray-400">サーバーへ接続中...</p>
+        <div className="min-h-screen tabletop-wood text-[#efe4ce] flex items-center justify-center">
+          <p className="text-[#c7b392] font-serif-jp">対局卓へ接続しています…</p>
         </div>
       ) : (
         <>
-          {/* バトル結果トースト */}
+          {/* 決闘結果羊皮紙通知 */}
           <AnimatePresence>
             {activeBattleToast && (
               <motion.div
                 key={activeBattleToast.id ?? activeBattleToast.attackerChimera.name}
-                initial={{ opacity: 0, y: 24, scale: 0.94 }}
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 16, scale: 0.96 }}
+                exit={{ opacity: 0, y: 14, scale: 0.96 }}
                 transition={{ duration: 0.22 }}
                 onClick={() => setActiveBattleToast(null)}
-                className="fixed bottom-4 right-4 z-50 bg-gray-900/95 border-2 border-yellow-500 rounded-xl p-4 shadow-2xl max-w-sm w-[92%] cursor-pointer backdrop-blur-sm"
+                className="fixed bottom-4 right-4 z-50 parchment-panel kenney-frame-sepia p-4 max-w-sm w-[92%] cursor-pointer"
               >
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="font-black text-yellow-400 text-sm">
-                    ⚔️ バトル結果！
+                <div className="flex justify-between items-center mb-1.5 border-b border-[#9e7d4b] pb-1">
+                  <span className="font-serif-jp font-extrabold text-[#78221a] text-sm inline-flex items-center gap-1.5">
+                    <GameIcon name="swords" className="w-4 h-4" />
+                    <span>決闘判定</span>
                     {activeBattleToast.breakdown && (
-                      <span className="ml-1.5 text-[10px] font-bold text-yellow-200 bg-yellow-950/80 px-1.5 py-0.5 rounded">
+                      <span className="ml-1 text-[10px] font-bold text-[#fbf2e1] bg-[#5c3e1d] px-1.5 py-0.5 rounded-[2px]">
                         {activeBattleToast.breakdown.grailName}
                       </span>
                     )}
                   </span>
-                  <span className="text-[10px] text-gray-400">クリックで閉じる</span>
+                  <span className="text-[10px] text-[#6e5638]">押して閉じる</span>
                 </div>
-                <div className="text-xs text-center font-bold text-white mb-1.5">
+                <div className="text-xs text-center font-serif-jp font-extrabold text-[#1d1208] mb-1.5">
                   {activeBattleToast.attackerName}「{activeBattleToast.attackerChimera.name}」
                   {activeBattleToast.defenderChimera
-                    ? ` VS ${activeBattleToast.defenderName}「${activeBattleToast.defenderChimera.name}」`
+                    ? ` 対 ${activeBattleToast.defenderName}「${activeBattleToast.defenderChimera.name}」`
                     : ` → ${activeBattleToast.defenderName} 不戦敗`}
                 </div>
                 {activeBattleToast.breakdown &&
                   activeBattleToast.breakdown.attackerScore !== null &&
                   activeBattleToast.breakdown.defenderScore !== null && (
-                    <div className="text-[11px] text-center font-black bg-gray-800 rounded px-2 py-1 mb-1.5 text-yellow-300">
-                      判定スコア: {activeBattleToast.breakdown.attackerScore} vs{' '}
+                    <div className="text-[11px] text-center font-bold bg-[#23180e] text-[#ebd089] rounded-[3px] px-2 py-1 mb-1.5 font-num">
+                      判定値：{activeBattleToast.breakdown.attackerScore} vs{' '}
                       {activeBattleToast.breakdown.defenderScore}
                       {activeBattleToast.breakdown.nearMissDiff != null && (
-                        <span className="ml-1.5 text-orange-300">
-                          (🔥{activeBattleToast.breakdown.nearMissDiff}差!)
+                        <span className="ml-1.5 text-[#f0a89c]">
+                          （{activeBattleToast.breakdown.nearMissDiff}差）
                         </span>
                       )}
                     </div>
                   )}
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 font-serif-jp">
                   {activeBattleToast.log.slice(-4).map((l, i) => (
-                    <div key={i} className="text-xs text-gray-300 text-center">{l}</div>
+                    <div key={i} className="text-xs text-[#2b1d11] text-center">
+                      {l}
+                    </div>
                   ))}
                 </div>
-                <div className="mt-2 pt-1.5 border-t border-gray-800 flex justify-end">
+                <div className="mt-2 pt-1.5 border-t border-[#bfa477] flex justify-end">
                   <button
                     type="button"
                     onClick={e => {
@@ -1243,9 +1409,9 @@ function App() {
                       setActiveBattleToast(null);
                       setShowBattleHistory(true);
                     }}
-                    className="text-[11px] font-bold text-yellow-300 hover:text-yellow-200 underline"
+                    className="text-[11px] font-serif-jp font-bold text-[#78221a] hover:underline"
                   >
-                    📋 履歴・詳細内訳を見る ({battleHistory.length}件)
+                    詳細な計算内訳を見る ({battleHistory.length}件)
                   </button>
                 </div>
               </motion.div>

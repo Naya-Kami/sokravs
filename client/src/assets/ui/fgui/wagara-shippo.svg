@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <pattern id="p" x="0" y="0" width="64" height="64" patternUnits="userSpaceOnUse">
+      <!-- 七宝: 正方格子(間隔64)の格子点に半径 64/√2≈45.2548 の円。 -->
+      <!-- 上下左右の隣接円が適度に重なり、対角の円どうしは接する標準比率。 -->
+      <!-- 重なった円弧が花弁状の伝統文様を作り、四隅の円はタイル境界で連続しシームレス。 -->
+      <circle cx="0"  cy="0"  r="45.2548" stroke="white" stroke-width="2" fill="none"/>
+      <circle cx="64" cy="0"  r="45.2548" stroke="white" stroke-width="2" fill="none"/>
+      <circle cx="0"  cy="64" r="45.2548" stroke="white" stroke-width="2" fill="none"/>
+      <circle cx="64" cy="64" r="45.2548" stroke="white" stroke-width="2" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="url(#p)"/>
+</svg>

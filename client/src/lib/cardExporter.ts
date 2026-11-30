@@ -11,7 +11,14 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number
+) {
   let line = '';
   let curY = y;
   for (const ch of text) {
@@ -37,35 +44,41 @@ export async function exportChimeraCardPng(chimera: Chimera): Promise<boolean> {
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
 
-    // 背景グラデーション
+    // アンティーク羊皮紙＆胡桃木フレーム背景
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#1e1b4b');
-    bg.addColorStop(0.5, '#111827');
-    bg.addColorStop(1, '#090d16');
+    bg.addColorStop(0, '#221810');
+    bg.addColorStop(0.5, '#17100b');
+    bg.addColorStop(1, '#100b07');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // 金枠
-    ctx.strokeStyle = '#eab308';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(14, 14, W - 28, H - 28);
-    ctx.strokeStyle = '#fef08a';
+    // 二重真鍮飾り枠
+    ctx.strokeStyle = '#c8a256';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+    ctx.strokeStyle = '#7c5d27';
     ctx.lineWidth = 2;
-    ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.strokeRect(28, 28, W - 56, H - 56);
 
-    // ヘッダータイトル
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 28px sans-serif';
+    // 羊皮紙タイトル銘板
+    ctx.fillStyle = '#efe2c6';
+    ctx.fillRect(54, 44, W - 108, 68);
+    ctx.strokeStyle = '#8f6e3d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(54, 44, W - 108, 68);
+
+    ctx.fillStyle = '#1d1208';
+    ctx.font = 'bold 28px "Shippori Mincho", serif';
     ctx.textAlign = 'center';
-    ctx.fillText(chimera.name, W / 2, 74);
+    ctx.fillText(chimera.name, W / 2, 82);
 
     if (chimera.ultimateName) {
-      ctx.fillStyle = '#f97316';
-      ctx.font = 'bold 17px sans-serif';
-      ctx.fillText(`奥義: ${chimera.ultimateName}`, W / 2, 104);
+      ctx.fillStyle = '#852119';
+      ctx.font = 'bold 15px "Shippori Mincho", serif';
+      ctx.fillText(`奥義「${chimera.ultimateName}」`, W / 2, 104);
     }
 
-    // 3分割キメラ画像描画
+    // 3分割キメラ肖像画描画
     const [rImg, bImg, lImg, eqImg] = await Promise.all([
       loadImage(chimera.right.imageUrl),
       loadImage(chimera.body.imageUrl),
@@ -73,17 +86,20 @@ export async function exportChimeraCardPng(chimera: Chimera): Promise<boolean> {
       chimera.equipment ? loadImage(chimera.equipment.imageUrl) : Promise.resolve(null),
     ]);
 
-    const frameX = 64;
-    const frameY = 124;
+    const frameX = 65;
+    const frameY = 128;
     const partW = 170;
-    const partH = 260;
+    const partH = 264;
 
-    ctx.fillStyle = '#030712';
+    ctx.fillStyle = '#0c0805';
     ctx.fillRect(frameX - 4, frameY - 4, partW * 3 + 8, partH + 8);
+    ctx.strokeStyle = '#c8a256';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(frameX - 4, frameY - 4, partW * 3 + 8, partH + 8);
 
     const drawSlice = (img: HTMLImageElement | null, sliceIdx: 0 | 1 | 2, dx: number) => {
       if (!img || !img.naturalWidth || !img.naturalHeight) {
-        ctx.fillStyle = '#1f2937';
+        ctx.fillStyle = '#1f1610';
         ctx.fillRect(dx, frameY, partW, partH);
         return;
       }
@@ -97,53 +113,60 @@ export async function exportChimeraCardPng(chimera: Chimera): Promise<boolean> {
     drawSlice(lImg, 2, frameX + partW * 2);
 
     if (eqImg && eqImg.naturalWidth) {
-      ctx.fillStyle = '#111827';
+      ctx.fillStyle = '#140e09';
       ctx.fillRect(W - 134, frameY + partH - 86, 76, 76);
-      ctx.strokeStyle = '#a855f7';
+      ctx.strokeStyle = '#c8a256';
       ctx.lineWidth = 3;
       ctx.strokeRect(W - 134, frameY + partH - 86, 76, 76);
       ctx.drawImage(eqImg, W - 130, frameY + partH - 82, 68, 68);
     }
 
-    // ステータスバー
-    ctx.fillStyle = '#1f2937';
-    ctx.fillRect(48, 404, W - 96, 56);
-    ctx.font = 'bold 24px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#f87171';
-    ctx.fillText(`⚔️ 武力 ${chimera.stats.might}`, 72, 440);
-    ctx.fillStyle = '#60a5fa';
-    ctx.fillText(`🧠 知力 ${chimera.stats.wisdom}`, 248, 440);
-    ctx.fillStyle = '#c084fc';
-    ctx.fillText(`合計 ${chimera.stats.total}`, 435, 440);
+    // ステータス刻印プレート
+    ctx.fillStyle = '#150e09';
+    ctx.fillRect(54, 410, W - 108, 54);
+    ctx.strokeStyle = '#7c5d27';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(54, 410, W - 108, 54);
 
-    // バッジ・コンボ
-    const tags = [...(chimera.synergies ?? []), ...(chimera.badges ?? [])].slice(0, 4).join(' / ');
-    if (tags) {
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(tags, W / 2, 492);
-    }
-
-    // 説明文
-    ctx.fillStyle = '#e5e7eb';
-    ctx.font = '19px sans-serif';
-    ctx.textAlign = 'left';
-    wrapText(ctx, `「${chimera.description}」`, 56, 535, W - 112, 28);
-
-    // うそ年表
-    if (chimera.chronicle) {
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '14px sans-serif';
-      wrapText(ctx, chimera.chronicle, 56, 680, W - 112, 22);
-    }
-
-    // フッター
-    ctx.fillStyle = '#6b7280';
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = 'bold 22px "Shippori Mincho", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('キメラ偉人バトル (sokravs)', W / 2, H - 38);
+    ctx.fillStyle = '#df6859';
+    ctx.fillText(`武力 ${chimera.stats.might}`, 145, 445);
+    ctx.fillStyle = '#6fa8dc';
+    ctx.fillText(`知力 ${chimera.stats.wisdom}`, 320, 445);
+    ctx.fillStyle = '#ebd089';
+    ctx.fillText(`総合 ${chimera.stats.total}`, 495, 445);
+
+    // 羊皮紙解説スクロール
+    ctx.fillStyle = '#efe2c6';
+    ctx.fillRect(54, 480, W - 108, 170);
+    ctx.strokeStyle = '#8f6e3d';
+    ctx.strokeRect(54, 480, W - 108, 170);
+
+    ctx.fillStyle = '#21160d';
+    ctx.font = '18px "Shippori Mincho", serif';
+    ctx.textAlign = 'left';
+    wrapText(ctx, `「${chimera.description}」`, 74, 516, W - 148, 28);
+
+    const tags = [...(chimera.synergies ?? []), ...(chimera.badges ?? [])].slice(0, 4).join(' ／ ');
+    if (tags) {
+      ctx.fillStyle = '#78221a';
+      ctx.font = 'bold 14px "Shippori Mincho", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tags, W / 2, 634);
+    }
+
+    if (chimera.chronicle) {
+      ctx.fillStyle = '#c9b799';
+      ctx.font = '14px "Shippori Mincho", serif';
+      ctx.textAlign = 'left';
+      wrapText(ctx, chimera.chronicle, 56, 688, W - 112, 22);
+    }
+
+    ctx.fillStyle = '#9e8456';
+    ctx.font = 'bold 13px "Shippori Mincho", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('キメラ偉人バトル — SOKRAVS', W / 2, H - 40);
 
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
