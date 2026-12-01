@@ -39,9 +39,9 @@ export interface GameServerInstance {
 
 const VALID_REACTIONS = new Set<ReactionEmoji>(['👏', '🔥', '😂', '😱', '👑']);
 const BOT_NAMES: Record<BotPersonality, string[]> = {
-  brawn: ['🤖剛腕ロボ・タケシ', '🤖脳筋AI・ブルータス'],
-  wisdom: ['🤖参謀AI・ソクラテス改', '🤖電脳軍師・晴明'],
-  chaos: ['🤖カオスAI・黒船', '🤖混沌ボット・タヌキ'],
+  brawn: ['剛腕人形・武蔵', '剛腕人形・ブルータス'],
+  wisdom: ['知略人形・ソクラテス', '知略人形・晴明'],
+  chaos: ['混沌人形・黒船', '混沌人形・タヌキ'],
 };
 
 function sanitizeAvatarUrl(raw: unknown): string | undefined {

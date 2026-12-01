@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 
 export interface ToastItem {
   id: string;
@@ -13,15 +14,15 @@ interface ToastContainerProps {
 }
 
 const variantStyle: Record<ToastItem['variant'], string> = {
-  error: 'bg-red-950/95 border-red-500 text-red-100',
-  info: 'bg-sky-950/95 border-sky-500 text-sky-100',
-  success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+  error: 'bg-[#361411] border-[#b84c3e] text-[#fae6e3]',
+  info: 'bg-[#241910] border-[#a8823e] text-[#f5ebd6]',
+  success: 'bg-[#152e21] border-[#4e8f6b] text-[#e3f5ea]',
 };
 
-const variantIcon: Record<ToastItem['variant'], string> = {
-  error: '⚠️',
-  info: 'ℹ️',
-  success: '✅',
+const VariantIcon: React.FC<{ variant: ToastItem['variant'] }> = ({ variant }) => {
+  if (variant === 'error') return <AlertTriangle className="w-4 h-4 text-[#e87c6e] shrink-0 mt-0.5" />;
+  if (variant === 'success') return <CheckCircle2 className="w-4 h-4 text-[#7cd4a1] shrink-0 mt-0.5" />;
+  return <Info className="w-4 h-4 text-[#ebd089] shrink-0 mt-0.5" />;
 };
 
 const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) => {
@@ -34,15 +35,15 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) =>
         {toasts.map(toast => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, x: 40, scale: 0.96 }}
+            initial={{ opacity: 0, x: 32, scale: 0.96 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 40, scale: 0.96 }}
-            transition={{ duration: 0.2 }}
+            exit={{ opacity: 0, x: 32, scale: 0.96 }}
+            transition={{ duration: 0.18 }}
             onClick={() => onDismiss(toast.id)}
-            className={`pointer-events-auto cursor-pointer rounded-xl border-2 px-4 py-3 shadow-2xl backdrop-blur-sm flex items-start gap-2.5 ${variantStyle[toast.variant]}`}
+            className={`pointer-events-auto cursor-pointer rounded-[4px] border px-3.5 py-2.5 shadow-xl flex items-start gap-2.5 ${variantStyle[toast.variant]}`}
           >
-            <span className="text-base leading-none mt-0.5">{variantIcon[toast.variant]}</span>
-            <div className="flex-1 text-xs sm:text-sm font-bold leading-snug break-words">
+            <VariantIcon variant={toast.variant} />
+            <div className="flex-1 text-xs sm:text-sm font-serif-jp font-bold leading-snug break-words">
               {toast.message}
             </div>
             <button
@@ -52,9 +53,9 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) =>
                 onDismiss(toast.id);
               }}
               aria-label="閉じる"
-              className="text-xs opacity-70 hover:opacity-100 px-1"
+              className="opacity-70 hover:opacity-100 p-0.5"
             >
-              ✕
+              <X className="w-3.5 h-3.5" />
             </button>
           </motion.div>
         ))}

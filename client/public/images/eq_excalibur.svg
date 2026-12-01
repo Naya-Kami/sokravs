@@ -1,13 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
   <defs>
-    <radialGradient id="ebg" cx="50%" cy="45%" r="65%">
-      <stop offset="0%" stop-color="#1e3554"/>
-      <stop offset="100%" stop-color="#0b131f"/>
+    <radialGradient id="bg" cx="50%" cy="46%" r="62%">
+      <stop offset="0%" stop-color="#1d2838"/>
+      <stop offset="100%" stop-color="#0c1118"/>
     </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5dfa0"/>
+      <stop offset="50%" stop-color="#e8cf8c"/>
+      <stop offset="100%" stop-color="#8a682e"/>
+    </linearGradient>
   </defs>
-  <rect width="300" height="300" fill="url(#ebg)"/>
-  <circle cx="150" cy="125" r="78" fill="rgba(0,0,0,0.4)" stroke="#7dd3fc" stroke-width="4"/>
-  <text x="150" y="148" font-size="76" text-anchor="middle">🗡️</text>
-  <rect x="30" y="228" width="240" height="40" rx="8" fill="rgba(0,0,0,0.65)" stroke="#7dd3fc" stroke-width="2"/>
-  <text x="150" y="255" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle" font-family="sans-serif">聖剣</text>
+  <rect width="360" height="360" fill="url(#bg)"/>
+  <rect x="14" y="14" width="332" height="332" fill="none" stroke="#9c7a38" stroke-width="2" opacity="0.75"/>
+  <rect x="22" y="22" width="316" height="316" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M22 46 L46 22 M314 22 L338 46 M22 314 L46 338 M314 338 L338 314" stroke="url(#gold)" stroke-width="2.5"/>
+  <circle cx="180" cy="180" r="118" fill="rgba(0,0,0,0.28)" stroke="#9c7a38" stroke-width="2"/>
+  <circle cx="180" cy="180" r="108" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <g transform="translate(76, 76) scale(0.40625)">
+    <path d="M246.78 18.656v101.22c7.988.266 16.003.267 24 0V18.655h-24zm-72.155 110.406v30.813h168.313v-30.813c-55.755 12.73-113.104 12.604-168.313 0zm-150.28 35.063l9.343 37.594 132.187 8.093 9.406.562-.655 9.406c-2.594 38.077 5.257 78.673 25.563 112.44l7.625-146.47-183.47-21.625zm463.186 0l-177.842 20.97 7.187 137.843c16.457-31.775 22.736-68.503 20.375-103.157l-.625-9.405 9.375-.563 132.188-8.093 9.343-37.595zm-260.624 14.438L216.25 383.188v44.187l44.375 66.53 43.03-65.342-13-250h-22.53V429.5h-18.688V178.562h-22.53zM38.186 220.72c3.52 11.234 8.043 23.026 13.345 34.936l104.5-8.562c-.358-6.42-.452-12.835-.28-19.188L38.187 220.72zm435.502 0l-117.563 7.186c.172 6.353.077 12.768-.28 19.188l104.5 8.562c5.3-11.91 9.825-23.702 13.342-34.937zm-315.844 45l-97.72 8c5.446 10.777 11.426 21.472 17.782 31.81l84.063-18.28c-1.735-7.117-3.12-14.322-4.126-21.53zm196.187 0c-1.003 7.207-2.36 14.414-4.092 21.53l84.03 18.28c6.357-10.338 12.338-21.033 17.782-31.81l-97.72-8zM167.19 305.25L88.75 322.313c6.694 9.8 13.67 19.05 20.75 27.468l64.938-26.342c-2.725-5.955-5.143-12.023-7.25-18.188zm177.5 0c-2.107 6.166-4.527 12.232-7.25 18.188l64.937 26.343c7.08-8.415 14.056-17.666 20.75-27.467l-78.438-17.063z" fill="url(#gold)"/>
+  </g>
 </svg>

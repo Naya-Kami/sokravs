@@ -12,3 +12,10 @@ export function resolveAssetUrl(url: string): string {
   const stripped = url.startsWith('/') ? url.slice(1) : url;
   return `${normalizedBase}${stripped}`;
 }
+
+/**
+ * サーバーや内部データ由来のカラー絵文字を除去し、古典テーブルトップ盤面の活字トーンに揃える
+ */
+export function cleanGameText(text: string): string {
+  return text.replace(/[\p{Extended_Pictographic}\u2600-\u27BF]\uFE0F?\s*/gu, '').trim();
+}

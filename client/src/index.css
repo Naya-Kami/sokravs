@@ -1,11 +1,318 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary: #facc15;
+@layer base {
+  :root {
+    --wood-deep: #150f0a;
+    --wood-mid: #231810;
+    --wood-light: #38271a;
+    --baize-deep: #0e1b14;
+    --baize-mid: #162a1f;
+    --parchment-light: #f5ebd6;
+    --parchment-mid: #ead9b7;
+    --parchment-dark: #d5be93;
+    --ink-deep: #21160d;
+    --ink-muted: #5c4630;
+    --brass-bright: #ebd089;
+    --brass-mid: #c59b48;
+    --brass-dark: #785920;
+    --vermilion: #9e2a22;
+    --lapis: #1f4870;
+    --jade: #286146;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--wood-deep);
+    color: #efe4ce;
+    font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #b88930;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: sans-serif;
-  background-color: #111827;
+.font-serif-jp {
+  font-family: 'Shippori Mincho', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+}
+
+.font-brush {
+  font-family: 'Yuji Syuku', 'Shippori Mincho', serif;
+}
+
+.font-num {
+  font-family: 'Cinzel', 'Shippori Mincho', serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   Tabletop & Material Surfaces (Subtle Patterns + FreeGameUI)
+   ========================================================= */
+
+.tabletop-wood {
+  background-color: #18110b;
+  background-image:
+    radial-gradient(ellipse at 50% 25%, rgba(62, 42, 24, 0.36) 0%, rgba(12, 8, 5, 0.85) 100%),
+    url('./assets/ui/textures/dark-wood.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 256px 256px;
+}
+
+.wood-panel {
+  background-color: #221810;
+  background-image:
+    linear-gradient(180deg, rgba(46, 32, 20, 0.88) 0%, rgba(24, 16, 10, 0.94) 100%),
+    url('./assets/ui/textures/dark-wood.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 220px 220px;
+  border: 1px solid #5c4424;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 208, 137, 0.16),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.baize-mat {
+  background-color: #13251b;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(31, 64, 46, 0.55) 0%, rgba(9, 20, 14, 0.92) 100%),
+    url('./assets/ui/textures/felt.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 220px 220px;
+  border: 2px solid #4d391e;
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(212, 175, 98, 0.2);
+}
+
+.parchment-panel {
+  background-color: #efe2c6;
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(250, 242, 224, 0.72) 0%, rgba(216, 193, 149, 0.85) 100%),
+    url('./assets/ui/textures/paper-fibers.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 240px 240px;
+  color: var(--ink-deep);
+  border: 1px solid #9e7d4b;
+  box-shadow:
+    inset 0 0 22px rgba(110, 78, 36, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.parchment-card {
+  background-color: #f2e6cd;
+  background-image:
+    linear-gradient(180deg, rgba(252, 245, 230, 0.86) 0%, rgba(226, 206, 168, 0.92) 100%),
+    url('./assets/ui/textures/paper-fibers.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 200px 200px;
+  color: var(--ink-deep);
+  box-shadow:
+    inset 0 0 12px rgba(107, 76, 35, 0.18),
+    0 4px 10px rgba(0, 0, 0, 0.52);
+}
+
+/* =========================================================
+   Kenney CC0 9-Slice Fantasy UI Borders & Dividers
+   ========================================================= */
+
+.kenney-frame-ornate {
+  border-style: solid;
+  border-width: 12px;
+  border-image-source: url('./assets/ui/kenney/border-gold-ornate.png');
+  border-image-slice: 16;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.kenney-frame-gold {
+  border-style: solid;
+  border-width: 10px;
+  border-image-source: url('./assets/ui/kenney/border-gold-frame.png');
+  border-image-slice: 16;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.kenney-frame-sepia {
+  border-style: solid;
+  border-width: 9px;
+  border-image-source: url('./assets/ui/kenney/border-sepia-scroll.png');
+  border-image-slice: 16;
+  border-image-width: 9px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.kenney-frame-crimson {
+  border-style: solid;
+  border-width: 10px;
+  border-image-source: url('./assets/ui/kenney/border-crimson.png');
+  border-image-slice: 16;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.kenney-divider-gold {
+  height: 14px;
+  background-image: url('./assets/ui/kenney/divider-gold.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 180px 14px;
+  image-rendering: pixelated;
+  opacity: 0.85;
+}
+
+.kenney-divider-sepia {
+  height: 14px;
+  background-image: url('./assets/ui/kenney/divider-sepia.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 180px 14px;
+  image-rendering: pixelated;
+  opacity: 0.75;
+}
+
+/* =========================================================
+   Tactile Physical Buttons & Inputs
+   ========================================================= */
+
+.btn-brass {
+  background: linear-gradient(180deg, #ebd089 0%, #c69a45 52%, #9b7226 100%);
+  color: #1f1408;
+  border: 1px solid #f4df9e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 230, 0.7),
+    0 3px 0 #543b10,
+    0 6px 14px rgba(0, 0, 0, 0.48);
+  transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+  cursor: pointer;
+}
+.btn-brass:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+.btn-brass:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 230, 0.5),
+    0 1px 0 #543b10,
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.btn-brass:disabled {
+  background: linear-gradient(180deg, #4b4237 0%, #342d25 100%);
+  color: #8c8070;
+  border-color: #574d40;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn-crimson {
+  background: linear-gradient(180deg, #b83a2d 0%, #8f2319 55%, #6d1810 100%);
+  color: #fbf2e1;
+  border: 1px solid #d97c66;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 215, 200, 0.35),
+    0 3px 0 #3f0c07,
+    0 6px 14px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+  cursor: pointer;
+}
+.btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn-crimson:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #3f0c07;
+}
+.btn-crimson:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-jade {
+  background: linear-gradient(180deg, #357655 0%, #24553c 55%, #183d2a 100%);
+  color: #f3ebd9;
+  border: 1px solid #6ca888;
+  box-shadow:
+    inset 0 1px 0 rgba(210, 245, 225, 0.3),
+    0 3px 0 #0e2419,
+    0 5px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, filter 0.15s ease;
+  cursor: pointer;
+}
+.btn-jade:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn-jade:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn-wood {
+  background: linear-gradient(180deg, #38281b 0%, #241910 100%);
+  color: #e6d6b8;
+  border: 1px solid #6b5130;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 208, 137, 0.15),
+    0 2px 0 #110b07;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  cursor: pointer;
+}
+.btn-wood:hover:not(:disabled) {
+  border-color: #b58d47;
+  color: #fbf2df;
+}
+.btn-wood:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn-wood:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.input-antique {
+  background-color: rgba(18, 12, 8, 0.78);
+  color: #f5ebd6;
+  border: 1px solid #6b5231;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.15s ease;
+}
+.input-antique:focus {
+  outline: none;
+  border-color: #d6ae5c;
+}
+
+.input-parchment {
+  background-color: rgba(255, 250, 238, 0.72);
+  color: #21160d;
+  border: 1px solid #8f6e3e;
+  box-shadow: inset 0 1px 3px rgba(60, 40, 15, 0.18);
+}
+.input-parchment:focus {
+  outline: none;
+  border-color: #5c3a14;
+  background-color: rgba(255, 252, 244, 0.95);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 10, 6, 0.35);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 120, 64, 0.55);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(196, 156, 84, 0.8);
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <!-- 1. 奥の尻尾（左は平ら、右は燕尾に切れ込み） -->
+  <path d="M6 114 H70 V166 H6 Z M250 114 H186 V166 H250 L230 140 Z" fill="#162A5A"/>
+  <!-- 2. 折り返し -->
+  <path d="M48 152 H70 V166 Z M208 152 H186 V166 Z" fill="#0B1633"/>
+  <!-- 3. 前面の帯 -->
+  <rect x="48" y="92" width="160" height="60" fill="#1F3A78"/>
+  <!-- 4. 上側の光 -->
+  <rect x="48" y="92" width="160" height="14" fill="#3558A0"/>
+  <!-- 5. 金の縁取りライン -->
+  <path d="M48 100.5 H208 M48 143.5 H208" stroke="#E8B84A" stroke-width="3" fill="none"/>
+  <!-- 6. 外形線 -->
+  <rect x="48" y="92" width="160" height="60" stroke="#060D20" stroke-width="2" fill="none"/>
+</svg>
